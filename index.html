@@ -252,7 +252,7 @@ input[type=text]:focus{border-color:var(--blue)}
 .gallery figure.me{outline:4px solid var(--yellow)}
 </style>
 <section id="scrDone" class="hidden">
-  <div class="hero"><h1>Your tree is in the lot</h1><p>Click any tree to read its card. Yours has the yellow frame.</p></div>
+  <div class="hero"><h1>Your tree is in the lot</h1><p>Click any tree to read its card. Yours has the yellow frame. Photo faces show up after Ms. K approves them.</p></div>
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <button class="btn ghost" id="btnEdit">Edit my tree</button>
     <button class="btn ghost" id="btnRefresh">Refresh the lot</button>
@@ -446,8 +446,8 @@ function renderCaps(){
   $('capRule').classList.toggle('hidden',ph!=='place');
   $('capSub').textContent = ph==='place'
     ? 'Click 5 spots on the tree for your graduation caps. You choose where. Click a cap again to pick it back up.'
-    : 'Type the (x, y) point of each cap. 2 points for each one you get right on the first check.';
-  $('btnCaps').textContent = ph==='place' ? 'Done placing' : 'Check my points';
+    : 'Type the (x, y) point of each cap. This is your grade for Ms. K: 2 points per cap, 10 total. If something is off you get one warning, then a last chance.';
+  $('btnCaps').textContent = ph==='place' ? 'Done placing' : S.capFinal ? 'Start decorating' : (S.capTries===1 ? 'Submit final answers' : 'Check my points');
   const ul=$('capList'); ul.innerHTML='';
   CAP_COLORS.forEach((c,n)=>{
     const cap=S.caps[n], li=document.createElement('li'), st=(S.capStatus||[])[n];
@@ -457,18 +457,18 @@ function renderCaps(){
     ic.appendChild(ornShape('cap',c,1)); li.appendChild(ic);
     const t=document.createElement('span'); t.innerHTML='<b></b><span class="note"></span>'; t.querySelector('b').textContent=CAP_NAMES[n]+' cap';
     t.querySelector('.note').textContent = ph==='place' ? (cap?'Placed':(n===S.caps.length?'Click a spot on the tree':'Waiting'))
-      : st==='ok' ? 'Right!' : st==='bad' ? 'Look again' : 'Type its point';
+      : st==='ok' ? 'Right!' : st==='bad' ? (S.capFinal ? 'It was ('+cap.x+', '+cap.y+')' : 'Not right. Last chance') : 'Type its point';
     li.appendChild(t);
     if(ph==='type'){
       const a=(S.capAns||[])[n]||['',''];
       const box=document.createElement('span'); box.className='coin';
       box.innerHTML='(<input inputmode="numeric" aria-label="x of '+CAP_NAMES[n]+' cap">,<input inputmode="numeric" aria-label="y of '+CAP_NAMES[n]+' cap">)';
       const [ix,iy]=box.querySelectorAll('input'); ix.value=a[0]; iy.value=a[1];
-      [ix,iy].forEach((inp,k)=>{ inp.disabled = st==='ok';
+      [ix,iy].forEach((inp,k)=>{ inp.disabled = st==='ok' || S.capFinal;
         inp.addEventListener('input',()=>{ S.capAns=S.capAns||[]; S.capAns[n]=S.capAns[n]||['','']; S.capAns[n][k]=inp.value.trim(); save(); $('errCaps').textContent='' });
         inp.addEventListener('focus',()=>{ capFocus=n; drawStep2() }); });
       li.appendChild(box);
-      if(st==='ok' && (S.capFirst||[])[n]) li.insertAdjacentHTML('beforeend','<span class="pts">+2</span>');
+      if(st==='ok' && S.capFinal) li.insertAdjacentHTML('beforeend','<span class="pts">+2</span>');
     }
     ul.appendChild(li);
   });
@@ -476,7 +476,7 @@ function renderCaps(){
 let capFocus=-1;
 function capOrnaments(){
   const ph=capsPhase(); if(ph==='done') return [];
-  return (S.caps||[]).map((p,n)=>({x:p.x,y:p.y,c:CAP_COLORS[n],i:'cap',ring: ph==='type'&&n===capFocus ? '#1F6FE5' : (S.capBad&&S.capBad.some(q=>q.x===p.x&&q.y===p.y) ? '#C8283E' : undefined)}));
+  return (S.caps||[]).map((p,n)=>({x:p.x,y:p.y,c:CAP_COLORS[n],i:'cap',ring: (S.capStatus||[])[n]==='bad' ? '#C8283E' : ph==='type'&&n===capFocus ? '#1F6FE5' : (S.capBad&&S.capBad.some(q=>q.x===p.x&&q.y===p.y) ? '#C8283E' : undefined)}));
 }
 function capClick(p){
   if(capsPhase()!=='place') return;
@@ -494,23 +494,26 @@ $('btnCaps').onclick=async ()=>{
   const ph=capsPhase(); $('errCaps').textContent='';
   if(ph==='place'){
     if((S.caps||[]).length<5){ $('errCaps').textContent='Place all 5 caps first.'; return }
-    S.capsPhase='type'; S.capAns=[]; S.capStatus=[]; save(); renderCaps(); drawStep2(); return;
+    S.capsPhase='type'; S.capAns=[]; S.capStatus=[]; S.capTries=0; S.capFinal=false; save(); renderCaps(); drawStep2(); return;
   }
+  if(S.capFinal){ finishCaps(); return }
   const ans=CAP_COLORS.map((c,n)=>(S.capAns||[])[n]||['','']);
   if(ans.some(a=>a[0]===''||a[1]==='')){ $('errCaps').textContent='Fill in x and y for all 5 caps.'; return }
   if(ans.some(a=>!/^[-−]?\d+$/.test(a[0])||!/^[-−]?\d+$/.test(a[1]))){ $('errCaps').textContent='Use whole numbers like 3 or -2.'; return }
   const num=v=>Number(String(v).replace('−','-'));
-  const first=!S.capChecked;
   S.capStatus=S.caps.map((p,n)=>num(ans[n][0])===p.x&&num(ans[n][1])===p.y?'ok':'bad');
-  if(first){ S.capChecked=true; S.capFirst=S.capStatus.map(s=>s==='ok'); S.capScore=S.capFirst.filter(Boolean).length*2 }
   S.capTries=(S.capTries||0)+1;
-  const allOk=S.capStatus.every(s=>s==='ok');
-  save(); renderCaps(); drawStep2();
-  $('errCaps').innerHTML = allOk ? '<span class="ok">All 5 right. You earned '+S.capScore+' of 10 points.</span>'
-    : S.capStatus.filter(s=>s==='ok').length+' of 5 right. Fix the red ones to keep going: x is left/right, y is up/down.'+(first?' You earned '+S.capScore+' of 10 points.':'');
-  try{ await apiPost({action:'caps', full:S.full, cls:S.cls, sem:S.sem, points:S.capScore, caps:S.caps, answers:ans, firstTry:S.capFirst, tries:S.capTries, minutes:minutes()}) }catch(e){}
-  if(allOk){ setTimeout(()=>{ S.capsPhase='done'; S.caps.forEach((p,n)=>S.orn.push({x:p.x,y:p.y,c:CAP_COLORS[n],i:'cap'})); save(); renderCaps(); step2Tools(); drawStep2() }, 1400) }
+  const right=S.capStatus.filter(s=>s==='ok').length;
+  if(right<5 && S.capTries===1){
+    save(); renderCaps(); drawStep2();
+    $('errCaps').innerHTML='<b>Warning: '+(5-right)+' of your points are not right.</b> This is your grade for Ms. K. Check the red ones (x is left/right, y is up/down) and submit one last time.';
+    return;
+  }
+  S.capFinal=true; S.capScore=right*2; save(); renderCaps(); drawStep2();
+  $('errCaps').innerHTML = right===5 ? '<span class="ok">All 5 right: '+S.capScore+' of 10 points for Ms. K.</span>' : 'Final: '+right+' of 5 right, '+S.capScore+' of 10 points for Ms. K. The red ones show where the cap really was.';
+  try{ await apiPost({action:'caps', full:S.full, cls:S.cls, sem:S.sem, points:S.capScore, caps:S.caps, answers:ans, tries:S.capTries, minutes:minutes()}) }catch(e){}
 };
+function finishCaps(){ S.capsPhase='done'; S.caps.forEach((p,n)=>S.orn.push({x:p.x,y:p.y,c:CAP_COLORS[n],i:'cap'})); save(); renderCaps(); step2Tools(); drawStep2() }
 function step2Init(){
   if(!S.treeColor) S.treeColor=ZH.treeColors[0].hex; if(!S.frame) S.frame='tp';
   save(); renderCaps(); step2Tools(); drawStep2();

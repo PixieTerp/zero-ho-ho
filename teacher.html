@@ -60,6 +60,16 @@ main{padding:0 22px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minm
 .wide{grid-column:1/-1}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:14px}
 .gallery figure{margin:0;background:#F3F6FB;border-radius:14px;padding:8px;text-align:center;cursor:pointer}
+.rev{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-top:8px}
+.rev button{font:inherit;font-size:12px;font-weight:700;min-height:32px;padding:4px 9px;border-radius:8px;border:1.5px solid var(--line);background:#fff;cursor:pointer}
+.rev button.ok{border-color:var(--green);color:var(--green)}
+.rev button.no{border-color:var(--red);color:var(--red)}
+.rev .peek{width:40px;height:40px;border-radius:50%;filter:blur(7px);transition:filter .2s;cursor:pointer;border:2px solid var(--orange)}
+.rev .peek.on{filter:none}
+.rev .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#FFF1C2;color:#7A5600}
+.rev .tag.good{background:#EDF8F1;color:var(--green)}
+.gallery figure.hid{opacity:.45}
+.gallery figure.wait{outline:3px solid var(--yellow)}
 .gallery figcaption small{display:block;font-family:Inter;font-weight:500;font-size:12px;color:var(--muted)}
 .tclock{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
 .tclock .num{width:78px;height:78px;border-radius:50%;background:var(--orange);color:#fff;font-family:'Space Grotesk';font-size:40px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
@@ -272,11 +282,32 @@ async function loadAnswers(){
 $('code').textContent=atob('R0FSTEFORA==');
 $('btnCode').onclick=()=>{ const h=$('code').classList.toggle('hidden'); $('btnCode').textContent=h?'Show work code':'Hide work code' };
 
-// ---------- gallery ----------
+// ---------- gallery with review buttons ----------
+let onlyWaiting=false;
+async function review(t,status){ await apiPost({action:'review', key:KEY, row:t.row, status}); loadGallery() }
+galleryFigure.extra=(f,t)=>{
+  const waiting=t.hasFace && t.review!=='ok' && t.review!=='noface';
+  if(waiting) f.classList.add('wait'); if(t.review==='hidden') f.classList.add('hid');
+  const d=document.createElement('div'); d.className='rev';
+  if(t.hasFace && t.review!=='noface'){
+    if(waiting){ const im=document.createElement('img'); im.className='peek'; im.src=t._face; im.alt='Photo face, blurred. Click to peek'; im.title='Click to peek'; im.onclick=e=>{ e.stopPropagation(); im.classList.toggle('on') }; d.appendChild(im); d.insertAdjacentHTML('beforeend','<span class="tag">Face waiting</span>') }
+    else d.insertAdjacentHTML('beforeend','<span class="tag good">Face approved</span>');
+    if(waiting){ const a=document.createElement('button'); a.className='ok'; a.textContent='Approve face'; a.onclick=()=>review(t,'ok'); d.appendChild(a) }
+    const r=document.createElement('button'); r.className='no'; r.textContent='Remove face'; r.title='Shows a cartoon face instead'; r.onclick=()=>review(t,'noface'); d.appendChild(r);
+  } else if(t.hasFace) d.insertAdjacentHTML('beforeend','<span class="tag">Cartoon face</span>');
+  const h=document.createElement('button'); h.textContent=t.review==='hidden'?'Show tree':'Hide tree'; h.className=t.review==='hidden'?'ok':'no';
+  h.onclick=()=>review(t, t.review==='hidden' ? (t.hasFace?'':'ok') : 'hidden'); d.appendChild(h);
+  f.appendChild(d);
+};
 async function loadGallery(){
-  const r=await apiGet({action:'gallery'}); const g=$('gallery'); g.innerHTML='';
-  (r.trees||[]).forEach(t=>g.appendChild(galleryFigure(t,false)));
-  $('lotCount').textContent=(r.trees||[]).length+' trees · click one to read its card';
+  const r=await apiGet({action:'gallery', key:KEY}); const g=$('gallery'); g.innerHTML='';
+  const trees=(r.trees||[]).map(t=>{ t._face=t.face; if(t.review!=='ok') t.face=''; return t });
+  const waiting=trees.filter(t=>t.hasFace&&t.review!=='ok'&&t.review!=='noface').length;
+  trees.filter(t=>!onlyWaiting||(t.hasFace&&t.review!=='ok'&&t.review!=='noface')).forEach(t=>g.appendChild(galleryFigure(t,false)));
+  $('lotCount').innerHTML='';
+  const info=document.createElement('span'); info.textContent=trees.length+' trees · '+waiting+' face'+(waiting===1?'':'s')+' waiting for you ';
+  const tg=document.createElement('button'); tg.className='btn sm'; tg.textContent=onlyWaiting?'Show all':'Only waiting'; tg.onclick=()=>{ onlyWaiting=!onlyWaiting; loadGallery() };
+  $('lotCount').appendChild(info); $('lotCount').appendChild(tg);
 }
 
 // ---------- refresh ----------

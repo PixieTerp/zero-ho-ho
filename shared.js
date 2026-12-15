@@ -18,7 +18,9 @@ const ZH = {
   faces: [
     { id: 'msk', name: 'Ms. K', src: 'faces/msk.png' },
     { id: 'prin1', name: 'Principal', src: 'faces/prin1.png' },
-    { id: 'lizet', name: 'Lizet', src: 'faces/lizet.png' }
+    { id: 'lizet', name: 'Lizet', src: 'faces/lizet.png' },
+    { id: 'watson', name: 'Coach Watson', src: 'faces/watson.png' },
+    { id: 'ryan', name: 'Mr. Ryan', src: 'faces/ryan.png' }
   ],
   frames: [
     { id: 'none', name: 'No frame' }, { id: 'tp', name: 'Thrivepoint sweater' },
@@ -286,7 +288,7 @@ const mock = (() => {
       db.students.push({ ts: now - 6e5, date: t, full: n, first: firstName(n), cls: 'Math Core', sem: 'S1', session: s });
       db.step1.push({ ts: now - 5e5, date: t, full: n, correct: i === 2 ? 4 : 6, outOf: 6, tries: 1 + i, minutes: 9 });
       db.trees.push({ ts: now - 4e5 + i, full: n, first: firstName(n), color: c, orn: o.map(a => ({ x: a[0], y: a[1], c: a[2], i: a[3] })),
-        frame: ['tp', 'snow', 'gold'][i], lights: i !== 1, night: i === 1, face: '', sig: '',
+        frame: ['tp', 'snow', 'gold'][i], lights: i !== 1, night: i === 1, face: '', sig: '', review: '',
         wins: ['Came back to school', 'Passed English', 'Got my first job'], plans: ['Finish math', 'Get my license', 'Graduate'], dedic: ['My mom', 'My little brother', 'Ms. K'][i] });
     });
     db.bonus.push({ ts: now, date: t, full: 'Maria Lopez', q: 'height', answer: '12 units', result: '' });
@@ -312,7 +314,7 @@ const mock = (() => {
     async get(p) {
       const db = load();
       if (p.action === 'state') return { bonus: db.control.bonus, at: db.control.at, left: db.control.bonus === 'closed' ? 0 : Math.round((BONUS_SECONDS * 1000 - (Date.now() - (db.control.at || 0))) / 100) / 10 };
-      if (p.action === 'gallery') return { trees: db.trees.slice().sort((a, b) => b.ts - a.ts).map(r => ({ first: r.first, color: r.color, orn: r.orn, frame: r.frame, lights: r.lights, night: r.night, face: r.face, sig: r.sig, wins: r.wins || [], plans: r.plans || [], dedic: r.dedic || '' })) };
+      if (p.action === 'gallery') { const teacher = !!p.key; return { trees: db.trees.map((r, i) => ({ r, i })).filter(({ r }) => teacher || r.review !== 'hidden').sort((a, b) => b.r.ts - a.r.ts).map(({ r, i }) => Object.assign({ first: r.first, color: r.color, orn: r.orn, frame: r.frame, lights: r.lights, night: r.night, face: teacher || r.review === 'ok' ? r.face : '', sig: r.sig, wins: r.wins || [], plans: r.plans || [], dedic: r.dedic || '' }, teacher ? { row: i, review: r.review || '', hasFace: !!r.face, full: r.full } : {})) }; }
       if (p.action === 'roster') return { students: students(), bonus: db.control.bonus, at: db.control.at, left: db.control.bonus === 'closed' ? 0 : Math.round((BONUS_SECONDS * 1000 - (Date.now() - (db.control.at || 0))) / 100) / 10 };
       if (p.action === 'answers') return {
         answers: db.bonus.map((r, i) => ({ row: i, ...r })).filter(r => r.date === today() && r.q === p.q)
@@ -346,12 +348,15 @@ const mock = (() => {
         if (i >= 0) db.bonus[i] = row; else db.bonus.push(row);
       }
       if (b.action === 'tree') {
-        const row = { ts: now, full: b.full, first: firstName(b.full), color: b.color, orn: b.orn, frame: b.frame, lights: b.lights, night: b.night, face: b.face || '', sig: b.sig || '', wins: b.wins, plans: b.plans, dedic: b.dedic };
         const i = db.trees.findIndex(r => nameKey(r.full) === k);
+        const old = i >= 0 ? db.trees[i] : null;
+        const review = old ? (old.review === 'hidden' ? 'hidden' : (old.face === (b.face || '') ? old.review || '' : '')) : '';
+        const row = { ts: now, full: b.full, first: firstName(b.full), color: b.color, orn: b.orn, frame: b.frame, lights: b.lights, night: b.night, face: b.face || '', sig: b.sig || '', wins: b.wins, plans: b.plans, dedic: b.dedic, review };
         if (i >= 0) db.trees[i] = row; else db.trees.push(row);
       }
       if (b.action === 'setBonus') { db.control.bonus = b.q; db.control.at = Date.now(); }
       if (b.action === 'markBonus' && db.bonus[b.row]) db.bonus[b.row].result = b.result;
+      if (b.action === 'review' && db.trees[b.row]) db.trees[b.row].review = b.status;
       if (b.action === 'check') db.checks.push({ ts: now, date: t, full: b.full, question: b.question, result: b.result });
       save();
       return { ok: true };
@@ -371,7 +376,8 @@ function galleryFigure(t, mine) {
   const c = document.createElement('figcaption'); c.textContent = t.first;
   if (t.dedic) { const sm = document.createElement('small'); sm.textContent = 'for ' + t.dedic; c.appendChild(sm); }
   f.appendChild(c);
-  f.onclick = () => openCard(t);
+  if (galleryFigure.extra) galleryFigure.extra(f, t);
+  f.onclick = e => { if (e.target.closest('button')) return; openCard(t); };
   f.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(t); } };
   return f;
 }
