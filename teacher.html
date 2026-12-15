@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>(0, Ho-Ho) teacher screen</title>
+<meta name="claude:search" content="Teacher screen for the coordinate-plane tree lesson: call on students with quick questions, open bonus questions, see who is signed in and the gallery of submitted trees.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0F1B33;--ink:#16233B;--muted:#5B6B82;--line:#DCE3EE;--orange:#E0601A;--yellow:#F5B700;--blue:#1F6FE5;--green:#1E8E4E;--red:#D93A3A}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--navy)}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+button{font:inherit;cursor:pointer}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;color:#fff;flex-wrap:wrap}
+.top img{width:40px;height:40px}
+.top h1{font-size:28px}.top h1 span{color:var(--yellow)}
+.top .sub{opacity:.8;font-size:15px}
+.top .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.pill{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+main{padding:0 22px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border-radius:18px;padding:20px}
+.card h2{font-size:20px;display:flex;align-items:center;gap:10px}
+.card h2 .n{margin-left:auto;font-family:Inter;font-size:13px;color:var(--muted);font-weight:500}
+.btn{padding:11px 16px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:15px}
+.btn.or{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.bl{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.gr{background:var(--green);border-color:var(--green);color:#fff}
+.btn.rd{background:#fff;border-color:var(--red);color:var(--red)}
+.btn.on{border-color:var(--orange);background:#FFF2E9;color:var(--orange)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.callname{font-family:'Space Grotesk';font-size:clamp(44px,6vw,76px);font-weight:700;text-align:center;margin:14px 0 4px;min-height:1.1em}
+.callq{text-align:center;font-size:24px;line-height:1.35;min-height:2.7em;margin:0 0 14px}
+.calla{text-align:center;font-size:15px;color:var(--muted);min-height:20px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.status{font-size:15px;margin:4px 0 10px}
+.status b{color:var(--orange)}
+.answers{display:grid;gap:8px;margin-top:12px}
+.ans{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.ans .nm{font-weight:700;min-width:80px}
+.ans .tx{flex:1;font-size:17px}
+.ans.got{border-color:#9AD3B0;background:#EDF8F1}
+.ans.miss{border-color:#F2A9A9;background:#FDF0F0}
+.flag{background:#FFF1C2;color:#7A5600;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:700}
+.key{background:#F3F6FB;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.7;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1.5px solid var(--line);border-radius:12px;padding:8px 11px;min-width:120px}
+.chip .nm{font-weight:700;font-size:16px}
+.chip .meta{font-size:12px;color:var(--muted);margin-top:3px}
+.chip .bar{display:flex;gap:3px;margin-top:6px}
+.chip .bar i{width:12px;height:6px;border-radius:3px;background:#E3E8F0}
+.chip .bar i.f{background:var(--green)}
+.chip.away{opacity:.45}
+.chip.now{border-color:var(--blue)}
+.code{font-family:'Space Grotesk';font-size:64px;font-weight:700;letter-spacing:.08em;text-align:center;color:var(--orange);margin:8px 0}
+.wide{grid-column:1/-1}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:14px}
+.gallery figure{margin:0;background:#F3F6FB;border-radius:14px;padding:8px;text-align:center}
+.gallery svg{width:100%;height:auto;display:block;border-radius:8px}
+.gallery figcaption{font-family:'Space Grotesk';font-weight:700;margin-top:6px;font-size:17px}
+.hidden{display:none!important}
+.muted{color:var(--muted);font-size:14px}
+.preview{background:var(--yellow);color:var(--ink);text-align:center;font-size:13px;font-weight:600;padding:6px}
+.preview button{font-size:12px;margin-left:8px}
+input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px}
+</style>
+</head>
+<body>
+<div class="preview hidden" id="previewBar">Preview mode: fake data in this browser only. <a href="index.html" target="_blank">Open a student page</a><button id="btnReset">Reset preview data</button></div>
+<div class="top">
+  <img src="logo.png" alt="Thrivepoint logo">
+  <div><h1>(0, <span>Ho-Ho</span>)</h1><div class="sub">Lit up the grid</div></div>
+  <div class="right">
+    <button class="pill" id="sessPill" title="Click to switch session"></button>
+    <span class="pill" id="datePill"></span>
+  </div>
+</div>
+
+<div id="keyBox" class="card hidden" style="max-width:420px;margin:20px auto">
+  <h2>Teacher key</h2>
+  <p class="muted">Type the teacher key from your Apps Script. It stays saved in this browser.</p>
+  <input type="password" id="inKey" style="width:100%"><button class="btn bl" id="btnKey" style="margin-top:10px;width:100%">Save</button>
+</div>
+
+<main id="app">
+  <section class="card">
+    <h2>Call on<span class="n" id="callPool"></span></h2>
+    <div class="callname" id="callName">Ready</div>
+    <div class="callq" id="callQ">Click "Next student" to pick someone from this session.</div>
+    <div class="calla" id="callA"></div>
+    <div class="row">
+      <button class="btn bl" id="btnNext">Next student</button>
+      <button class="btn" id="btnShowA">Show answer</button>
+      <button class="btn gr" id="btnGot">Got it</button>
+      <button class="btn rd" id="btnMiss">Missed</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>In the room<span class="n" id="roomCount"></span></h2>
+    <div class="chips" id="chips"></div>
+    <p class="muted" style="margin-top:12px">Blue frame: signed in this session. Faded: signed in today, other session. Bar: Step 1 ornaments right.</p>
+  </section>
+
+  <section class="card">
+    <h2>Bonus box</h2>
+    <div class="status" id="bonusStatus"></div>
+    <div class="qgrid" id="qgrid"></div>
+    <div class="row" style="justify-content:flex-start">
+      <button class="btn rd" id="btnClose">Close bonus</button>
+      <button class="btn" id="btnAnswers">Show answers</button>
+      <button class="btn" id="btnKeyShow">Answer key</button>
+    </div>
+    <div class="key hidden" id="ansKey"></div>
+    <div class="answers hidden" id="answers"></div>
+  </section>
+
+  <section class="card">
+    <h2>Work code</h2>
+    <p class="muted">Show it when you're done explaining and they're ready for Step 1.</p>
+    <div class="code hidden" id="code"></div>
+    <div class="row"><button class="btn or" id="btnCode">Show work code</button></div>
+  </section>
+
+  <section class="card wide">
+    <h2>The tree lot<span class="n" id="lotCount"></span></h2>
+    <div class="gallery" id="gallery"></div>
+  </section>
+</main>
+
+<script src="shared.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let KEY = ''; try{ KEY = localStorage.getItem('zhh-teacher-key')||'' }catch(e){}
+if(!SCRIPT_URL){ $('previewBar').classList.remove('hidden'); KEY = KEY || 'preview' }
+$('btnReset').onclick=()=>{ mock.reset(); refresh() };
+
+const BONUS = [
+  {id:'height', label:'How tall?', key:'From the ground y = -6 to the top y = 6: 12 units'},
+  {id:'half', label:'1 unit = 1/2 ft', key:'12 × 0.5 = 6 feet'},
+  {id:'two', label:'1 unit = 2 ft', key:'12 × 2 = 24 feet'},
+  {id:'double', label:'Twice as high', key:'Double every y: top (0, 12), ground y = -12, branch bottom y = -8. Also OK: stays on the ground y = -6, top at (0, 18)'},
+  {id:'sym', label:'Line of symmetry', key:'x = 0 (the y-axis)'},
+  {id:'ground', label:'Ground line', key:'y = -6'}
+];
+const CALLS = [
+  ['Which number comes first in (x, y), the left-right one or the up-down one?','Left-right (x) comes first'],
+  ['Where is the point (0, 0)? What do we call it?','The center, the origin'],
+  ['From the origin, which way do you go for x = -3?','Left 3'],
+  ['From the origin, which way do you go for y = -2?','Down 2'],
+  ['Is the point (4, -1) above or below the x-axis?','Below'],
+  ['Is the point (-2, 5) left or right of the y-axis?','Left'],
+  ['What is the y-coordinate of (5, -2)?','-2'],
+  ['What is the x-coordinate of (-3, 7)?','-3'],
+  ['The point (0, 4) sits on which axis?','The y-axis'],
+  ['The point (-6, 0) sits on which axis?','The x-axis'],
+  ['Where is the star on top of the tree? Give the point.','(0, 6)'],
+  ['Name any point inside the tree.','Any point inside the tree, like (1, 1)'],
+  ['I go right 2 and down 3. What point am I at?','(2, -3)'],
+  ['I go left 4 and up 1. What point am I at?','(-4, 1)'],
+  ['Is (2, 3) the same point as (3, 2)?','No, order matters']
+];
+
+let session = sessionNow(), roster = [], bonusQ = 'closed', showAns = false;
+let called = null, calledQ = null, calledSet = new Set(), qOrder = [];
+function sessLabel(){ $('sessPill').textContent = 'Session: '+SESSION_LABELS[session] }
+$('sessPill').onclick=()=>{ const k=Object.keys(SESSION_LABELS); session=k[(k.indexOf(session)+1)%k.length]; sessLabel(); renderRoom() };
+sessLabel(); $('datePill').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Los_Angeles'});
+
+function needKey(){ $('keyBox').classList.remove('hidden'); $('app').classList.add('hidden') }
+$('btnKey').onclick=()=>{ const v=$('inKey').value.trim(); if(!v) return; KEY=v; try{ localStorage.setItem('zhh-teacher-key',v) }catch(e){} $('keyBox').classList.add('hidden'); $('app').classList.remove('hidden'); refresh() };
+
+// ---------- room ----------
+function renderRoom(){
+  const c=$('chips'); c.innerHTML='';
+  const list=roster.slice().sort((a,b)=>(a.session===session?0:1)-(b.session===session?0:1)||a.first.localeCompare(b.first));
+  list.forEach(s=>{
+    const d=document.createElement('div'); d.className='chip'+(s.session===session?' now':' away');
+    const ok=s.step1?s.step1.correct:0;
+    let bar=''; for(let i=0;i<6;i++) bar+='<i class="'+(i<ok?'f':'')+'"></i>';
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=s.first;
+    d.appendChild(nm);
+    d.insertAdjacentHTML('beforeend','<div class="bar">'+bar+'</div><div class="meta">'+(s.tree?'Tree in · ':s.step1&&ok===6?'Step 2 · ':s.step1?'Step 1 · ':'Signed in · ')+'bonus '+s.bonus+' · '+SESSION_LABELS[s.session]+'</div>');
+    c.appendChild(d);
+  });
+  const now=roster.filter(s=>s.session===session).length;
+  $('roomCount').textContent=now+' this session, '+roster.length+' today';
+  $('callPool').textContent=now+' to call on';
+}
+
+// ---------- call on ----------
+function nextQ(){ if(!qOrder.length){ qOrder=CALLS.map((_,i)=>i).sort(()=>Math.random()-.5) } return CALLS[qOrder.pop()] }
+$('btnNext').onclick=()=>{
+  const pool=roster.filter(s=>s.session===session);
+  if(!pool.length){ $('callName').textContent='Nobody yet'; $('callQ').textContent='No students signed in this session.'; return }
+  let fresh=pool.filter(s=>!calledSet.has(nameKey(s.full)));
+  if(!fresh.length){ calledSet.clear(); fresh=pool }
+  called=fresh[Math.floor(Math.random()*fresh.length)]; calledSet.add(nameKey(called.full));
+  calledQ=nextQ(); $('callName').textContent=firstLast(called.full); $('callQ').textContent=calledQ[0]; $('callA').textContent='';
+};
+$('btnShowA').onclick=()=>{ if(calledQ) $('callA').textContent='Answer: '+calledQ[1] };
+async function mark(result){
+  if(!called) return;
+  const n=firstLast(called.full);
+  $('callName').textContent=n+(result==='Got it'?' ✓':' ✗');
+  try{ await apiPost({action:'check', key:KEY, full:called.full, question:calledQ[0], result}) }catch(e){}
+  called=null;
+}
+$('btnGot').onclick=()=>mark('Got it'); $('btnMiss').onclick=()=>mark('Missed');
+
+// ---------- bonus ----------
+function renderBonus(){
+  const g=$('qgrid'); g.innerHTML='';
+  BONUS.forEach(b=>{ const x=document.createElement('button'); x.className='btn'+(bonusQ===b.id?' on':''); x.textContent=b.label;
+    x.onclick=async()=>{ bonusQ=b.id; showAns=false; renderBonus(); await apiPost({action:'setBonus', key:KEY, q:b.id}); loadAnswers() }; g.appendChild(x) });
+  const cur=BONUS.find(b=>b.id===bonusQ);
+  $('bonusStatus').innerHTML = cur ? 'Open now: <b>'+cur.label+'</b>. Ask it out loud.' : 'Closed. Click a question to open the box on their screens.';
+  $('answers').classList.toggle('hidden',!showAns||!cur);
+  $('btnAnswers').textContent = showAns ? 'Hide answers' : 'Show answers';
+  $('ansKey').innerHTML = cur ? '<b>'+cur.label+':</b> '+cur.key : BONUS.map(b=>'<b>'+b.label+':</b> '+b.key).join('<br>');
+}
+$('btnClose').onclick=async()=>{ await apiPost({action:'setBonus', key:KEY, q:'closed'}); bonusQ='closed'; renderBonus() };
+$('btnAnswers').onclick=()=>{ showAns=!showAns; renderBonus(); loadAnswers() };
+$('btnKeyShow').onclick=()=>$('ansKey').classList.toggle('hidden');
+async function loadAnswers(){
+  if(!showAns||bonusQ==='closed') return;
+  const r=await apiGet({action:'answers', key:KEY, q:bonusQ}); const a=$('answers'); a.innerHTML='';
+  if(!(r.answers||[]).length){ a.innerHTML='<p class="muted">No answers yet.</p>'; return }
+  r.answers.forEach(x=>{
+    const d=document.createElement('div'); d.className='ans'+(x.result==='Got it'?' got':x.result==='Missed'?' miss':'');
+    const nm=document.createElement('span'); nm.className='nm'; nm.textContent=x.first;
+    const tx=document.createElement('span'); tx.className='tx'; tx.textContent=x.answer;
+    d.appendChild(nm); d.appendChild(tx);
+    if(x.flagged) d.insertAdjacentHTML('beforeend','<span class="flag" title="Answer has the hidden AI word">AI?</span>');
+    const g=document.createElement('button'); g.className='btn sm gr'; g.textContent='Got it'; g.onclick=async()=>{ await apiPost({action:'markBonus',key:KEY,row:x.row,result:'Got it'}); loadAnswers() };
+    const m=document.createElement('button'); m.className='btn sm rd'; m.textContent='Missed'; m.onclick=async()=>{ await apiPost({action:'markBonus',key:KEY,row:x.row,result:'Missed'}); loadAnswers() };
+    d.appendChild(g); d.appendChild(m); a.appendChild(d);
+  });
+}
+
+// ---------- work code ----------
+$('code').textContent=atob('R0FSTEFORA==');
+$('btnCode').onclick=()=>{ const h=$('code').classList.toggle('hidden'); $('btnCode').textContent=h?'Show work code':'Hide work code' };
+
+// ---------- gallery ----------
+async function loadGallery(){
+  const r=await apiGet({action:'gallery'}); const g=$('gallery'); g.innerHTML='';
+  (r.trees||[]).forEach(t=>{ const f=document.createElement('figure'); const s=document.createElementNS(NS,'svg');
+    drawScene(s,{treeColor:t.color, ornaments:t.orn, faint:true}); f.appendChild(s);
+    const c=document.createElement('figcaption'); c.textContent=t.first; f.appendChild(c); g.appendChild(f) });
+  $('lotCount').textContent=(r.trees||[]).length+' trees';
+}
+
+// ---------- refresh ----------
+async function refresh(){
+  if(!KEY){ needKey(); return }
+  try{
+    const r=await apiGet({action:'roster', key:KEY});
+    if(r.error){ if(/key/i.test(r.error)){ try{ localStorage.removeItem('zhh-teacher-key') }catch(e){} KEY=''; needKey() } return }
+    roster=r.students||[]; if(r.bonus) bonusQ=r.bonus;
+    renderRoom(); renderBonus(); loadAnswers();
+  }catch(e){}
+}
+renderBonus(); refresh(); loadGallery();
+setInterval(refresh,5000); setInterval(loadGallery,20000);
+</script>
+</body>
+</html>
