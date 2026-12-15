@@ -105,7 +105,7 @@ input[type=text]:focus{border-color:var(--blue)}
 .targets li.good{border-color:#9AD3B0;background:#EDF8F1;cursor:default}
 .targets li.bad{border-color:#E9A3AE;background:#FCEFF1}
 .targets .sw{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #B8C3D3;flex:none}
-.targets .co{font-family:'Space Grotesk';font-size:20px;font-weight:700;margin-left:auto}
+.targets .co{font-family:'Space Grotesk';font-size:20px;font-weight:700;margin-left:auto;white-space:nowrap}
 .targets .note{font-size:13px;color:var(--muted);display:block}
 .targets .st{width:22px;text-align:center;font-weight:700}
 </style>
@@ -156,7 +156,13 @@ input[type=text]:focus{border-color:var(--blue)}
     <div class="plane" id="plane2"><svg id="svg2" role="img" aria-label="Your decorated tree"></svg></div>
     <div class="card panel">
       <span class="steptag">Step 2 of 3</span>
-      <h2>Make it yours</h2>
+      <h2 id="s2title">Make it yours</h2>
+      <div id="guideBox">
+        <p class="sub">First, hang these 4 at their points. Pick one in the list, then click its spot. Then the tree is all yours.</p>
+        <ul class="targets" id="guideList"></ul>
+        <div class="err" id="errGuide"></div>
+      </div>
+      <div id="freeBox">
       <p class="sub">Pick something, then click the grid. Click an ornament to swap it. Nobody's tree should look like yours.</p>
       <div class="tools">
         <div class="modes" id="modes"><button data-m="place" class="on">Place / swap</button><button data-m="move">Move</button><button data-m="erase">Erase</button></div>
@@ -170,6 +176,7 @@ input[type=text]:focus{border-color:var(--blue)}
       <p class="count" id="ornCount"></p>
       <button class="btn wide" id="btnToSign">Step 3: sign it</button>
       <div class="err" id="errSubmit"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -417,7 +424,53 @@ function setMode(m){ tool.mode=m; document.querySelectorAll('#modes button').for
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{ setMode(b.dataset.m); step2Tools() });
 $('tgLights').onclick=()=>{ S.lights=!S.lights; save(); step2Tools(); drawStep2() };
 $('tgNight').onclick=()=>{ S.night=!S.night; save(); step2Tools(); drawStep2() };
-function step2Init(){ if(!S.treeColor) S.treeColor=ZH.treeColors[0].hex; if(!S.frame) S.frame='tp'; step2Tools(); drawStep2() }
+// four guided decorations with coordinates, then free decorating
+const GUIDE_ITEMS=[{i:'msk',name:'Ms. K',c:'#E0601A'},{i:'prin1',name:'The principal',c:'#1F6FE5'},{i:'lizet',name:'Lizet',c:'#F5B700'},{i:'cap',name:'Graduation cap',c:'#1F6FE5'}];
+function makeGuide(){
+  const taken=p=>S.orn.some(o=>o.x===p[0]&&o.y===p[1]);
+  const pts=[]; for(let x=-4;x<=4;x++) for(let y=-3;y<=5;y++) if(insideTree(x,y)&&!onEdge(x,y)&&x!==0&&y!==0&&!taken([x,y])) pts.push([x,y]);
+  const quads=[(x,y)=>x<0&&y>0,(x,y)=>x>0&&y>0,(x,y)=>x<0&&y<0,(x,y)=>x>0&&y<0];
+  for(let i=quads.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [quads[i],quads[j]]=[quads[j],quads[i]] }
+  return GUIDE_ITEMS.map((g,n)=>{ const c=pts.filter(p=>quads[n](p[0],p[1])); const p=c[Math.floor(Math.random()*c.length)]||pts[n]; return Object.assign({x:p[0],y:p[1],done:false},g) });
+}
+function guiding(){ return S.guide && S.guide.some(g=>!g.done) }
+function renderGuide(){
+  const on=guiding();
+  $('guideBox').classList.toggle('hidden',!on); $('freeBox').classList.toggle('hidden',on);
+  $('s2title').textContent = on ? 'Hang the VIPs' : 'Make it yours';
+  if(!on) return;
+  if(S.gActive==null||S.guide[S.gActive].done) S.gActive=S.guide.findIndex(g=>!g.done);
+  const ul=$('guideList'); ul.innerHTML='';
+  S.guide.forEach((g,n)=>{
+    const li=document.createElement('li'); li.className=g.done?'good':(n===S.gActive?'on':'');
+    const ic=document.createElementNS(NS,'svg'); ic.setAttribute('viewBox','-21 -21 42 42'); ic.setAttribute('width','36'); ic.setAttribute('height','36'); ic.style.flex='none';
+    ic.appendChild(ornShape(g.i,g.c,1));
+    li.appendChild(ic);
+    const t=document.createElement('span'); t.innerHTML='<b></b><span class="note"></span>'; t.querySelector('b').textContent=g.name; t.querySelector('.note').textContent=g.done?'Hung!':(n===S.gActive?'Click its spot on the grid':'Waiting'); li.appendChild(t);
+    li.insertAdjacentHTML('beforeend','<span class="co">('+g.x+', '+g.y+')</span><span class="st">'+(g.done?'<span class="ok">✓</span>':'')+'</span>');
+    li.onclick=()=>{ if(g.done) return; S.gActive=n; save(); renderGuide() };
+    ul.appendChild(li);
+  });
+}
+function guideClick(p){
+  const g=S.guide[S.gActive]; if(!g) return;
+  S.gTries=(S.gTries||0)+1;
+  if(p.x===g.x&&p.y===g.y){
+    g.done=true; $('errGuide').textContent='';
+    const i=S.orn.findIndex(o=>o.x===p.x&&o.y===p.y);
+    if(i>=0) S.orn.splice(i,1);
+    S.orn.push({x:g.x,y:g.y,c:g.c,i:g.i});
+    if(!guiding()){ $('errGuide').textContent=''; tool.i='star'; }
+  } else {
+    $('errGuide').textContent='That spot is ('+p.x+', '+p.y+'). '+g.name+' goes at ('+g.x+', '+g.y+'): x first (left/right), then y (up/down).';
+  }
+  save(); renderGuide(); step2Tools(); drawStep2();
+}
+function step2Init(){
+  if(!S.treeColor) S.treeColor=ZH.treeColors[0].hex; if(!S.frame) S.frame='tp';
+  if(!S.guide) S.guide=makeGuide();
+  save(); renderGuide(); step2Tools(); drawStep2();
+}
 function drawStep2(){
   drawScene($('svg2'), treeOpts({labels:true}));
   $('ornCount').textContent=S.orn.length+' ornaments on your tree (up to 40)';
@@ -425,6 +478,7 @@ function drawStep2(){
 let drag=null;
 $('svg2').addEventListener('pointerdown',e=>{
   const p=svgPoint($('svg2'),e); if(!p) return;
+  if(guiding()){ guideClick(p); return }
   const i=S.orn.findIndex(o=>o.x===p.x&&o.y===p.y);
   $('errSubmit').textContent='';
   if(tool.mode==='move'){ if(i>=0){ drag={i}; $('svg2').setPointerCapture(e.pointerId) } return }
