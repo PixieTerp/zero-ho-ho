@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>(0, Ho-Ho) teacher screen</title>
-<meta name="claude:search" content="Teacher screen for the coordinate-plane tree lesson: call on students with quick questions, open timed 15-second bonus questions at random, see who is signed in and browse the gallery of signed tree cards.">
+<meta name="claude:search" content="Teacher screen for the coordinate-plane tree lesson: call on students with quick questions, open timed 17-second bonus questions at random, see who is signed in and browse the gallery of signed tree cards.">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -124,7 +124,7 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
 
   <section class="card">
     <h2>Bonus box</h2>
-    <div class="tclock hidden" id="tclock"><div class="num" id="tnum">15</div><div class="status" id="tlabel"></div></div>
+    <div class="tclock hidden" id="tclock"><div class="num" id="tnum">17</div><div class="status" id="tlabel"></div></div>
     <div class="status" id="bonusStatus"></div>
     <div class="row" style="justify-content:flex-start"><button class="btn or" id="btnRandom">Random bonus question</button></div>
     <div class="qgrid" id="qgrid"></div>
@@ -150,7 +150,7 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
   </section>
 </main>
 
-<script src="shared.js?v=1797378511"></script>
+<script src="shared.js?v=1797378616"></script>
 <script>
 const $ = id => document.getElementById(id);
 let KEY = ''; try{ KEY = localStorage.getItem('zhh-teacher-key')||'' }catch(e){}
@@ -230,7 +230,7 @@ async function mark(result){
 }
 $('btnGot').onclick=()=>mark('Got it'); $('btnMiss').onclick=()=>mark('Missed');
 
-// ---------- bonus (15-second timer) ----------
+// ---------- bonus (17-second timer) ----------
 let tEnd=0, localAt=0;
 function askedKey(){ return 'zhh-asked-'+laNow().date+'-'+session }
 function asked(){ try{ return JSON.parse(localStorage.getItem(askedKey()))||[] }catch(e){ return [] } }
@@ -245,7 +245,7 @@ function renderBonus(){
   BONUS.forEach(b=>{ const x=document.createElement('button'); x.className='btn'+(bonusQ===b.id?' on':'')+(a.includes(b.id)&&bonusQ!==b.id?' asked':''); x.textContent=(a.includes(b.id)?'✓ ':'')+b.label;
     x.onclick=()=>openBonus(b.id); g.appendChild(x) });
   const cur=BONUS.find(b=>b.id===bonusQ);
-  $('bonusStatus').innerHTML = cur ? 'Open: <b>'+cur.label+'</b>. Ask it out loud.' : 'Closed. Pick a question or hit Random: their box jumps up with a 15-second timer.';
+  $('bonusStatus').innerHTML = cur ? 'Open: <b>'+cur.label+'</b>. Ask it out loud.' : 'Closed. Pick a question or hit Random: their box jumps up with a 17-second timer.';
   $('answers').classList.toggle('hidden',!showAns||!cur);
   $('btnAnswers').textContent = showAns ? 'Hide answers' : 'Show answers';
   $('ansKey').innerHTML = cur ? '<b>'+cur.label+':</b> '+cur.key : BONUS.map(b=>'<b>'+b.label+':</b> '+b.key).join('<br>');

@@ -244,7 +244,7 @@ function sessionNow() {
   if (m < 14 * 60) return 'PM1';
   return 'PM2';
 }
-const BONUS_SECONDS = 15;
+const BONUS_SECONDS = 17;
 const SESSION_LABELS = { AM1: '9:10 AM', AM2: '10:00 AM', PM1: '1:00 PM', PM2: '2:00 PM' };
 
 function firstName(full) { return String(full || '').trim().split(/\s+/)[0] || ''; }
