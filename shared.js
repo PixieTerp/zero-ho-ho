@@ -281,7 +281,7 @@ const mock = (() => {
       ['Jaden Price', 'AM2', '#1F6FE5', [[-3, -2, '#FFFFFF', 'flake'], [0, 1, '#FFFFFF', 'flake'], [2, 0, '#F5B700', 'star'], [-1, 3, '#E0601A', 'dot'], [1, -2, '#FFFFFF', 'flake']]],
       ['Ava Kim', 'AM1', '#E0601A', [[-2, -1, '#1F6FE5', 'heart'], [0, 4, '#F5B700', 'star'], [2, -3, '#7F77DD', 'gift'], [-3, -3, '#8E1B3A', 'bell']]]
     ];
-    const db = { students: [], step1: [], bonus: [], trees: [], checks: [], control: { bonus: 'closed', at: 0 } };
+    const db = { students: [], step1: [], caps: [], bonus: [], trees: [], checks: [], control: { bonus: 'closed', at: 0 } };
     demo.forEach(([n, s, c, o], i) => {
       db.students.push({ ts: now - 6e5, date: t, full: n, first: firstName(n), cls: 'Math Core', sem: 'S1', session: s });
       db.step1.push({ ts: now - 5e5, date: t, full: n, correct: i === 2 ? 4 : 6, outOf: 6, tries: 1 + i, minutes: 9 });
@@ -302,6 +302,7 @@ const mock = (() => {
         full: s.full, first: s.first, cls: s.cls, sem: s.sem, session: s.session,
         step1: st ? { correct: st.correct, outOf: st.outOf, tries: st.tries } : null,
         tree: db.trees.some(r => nameKey(r.full) === k),
+        caps: ((db.caps || []).find(r => r.date === t && nameKey(r.full) === k) || {}).points,
         bonus: db.bonus.filter(r => r.date === t && nameKey(r.full) === k).length,
         checks: db.checks.filter(r => r.date === t && nameKey(r.full) === k).length
       };
@@ -330,6 +331,12 @@ const mock = (() => {
         const row = { ts: now, date: t, full: b.full, correct: b.correct, outOf: b.outOf, tries: b.tries, minutes: b.minutes };
         const i = db.step1.findIndex(r => r.date === t && nameKey(r.full) === k);
         if (i >= 0) db.step1[i] = row; else db.step1.push(row);
+      }
+      if (b.action === 'caps') {
+        db.caps = db.caps || [];
+        const row = { ts: now, date: t, full: b.full, points: b.points, caps: b.caps, answers: b.answers, tries: b.tries };
+        const i = db.caps.findIndex(r => r.date === t && nameKey(r.full) === k);
+        if (i >= 0) db.caps[i] = row; else db.caps.push(row);
       }
       if (b.action === 'bonus') {
         const q = db.control.bonus;

@@ -150,6 +150,11 @@ input[type=text]:focus{border-color:var(--blue)}
 .toggles button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:14px}
 .toggles button.on{background:#13234A;color:#fff;border-color:#13234A}
 .count{font-size:14px;color:var(--muted);margin:10px 0 0}
+.rule{background:#FFF2E9;color:#9A3D0C;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+.coin{display:flex;align-items:center;gap:4px;margin-left:auto;font-family:'Space Grotesk';font-size:20px;font-weight:700}
+.coin input{width:52px;font:inherit;font-size:18px;text-align:center;padding:6px 4px;border:2px solid var(--line);border-radius:10px}
+.coin input:focus{border-color:var(--blue);outline:none}
+.pts{font-size:12px;font-weight:700;color:var(--green)}
 </style>
 <section id="scrStep2" class="hidden">
   <div class="work big">
@@ -157,10 +162,12 @@ input[type=text]:focus{border-color:var(--blue)}
     <div class="card panel">
       <span class="steptag">Step 2 of 3</span>
       <h2 id="s2title">Make it yours</h2>
-      <div id="guideBox">
-        <p class="sub">First, hang these 4 at their points. Pick one in the list, then click its spot. Then the tree is all yours.</p>
-        <ul class="targets" id="guideList"></ul>
-        <div class="err" id="errGuide"></div>
+      <div id="capBox">
+        <p class="sub" id="capSub"></p>
+        <div class="rule" id="capRule">Rule: no 3 caps on one straight line. Every cap goes on the tree.</div>
+        <ul class="targets" id="capList"></ul>
+        <button class="btn wide blue" id="btnCaps">Done placing</button>
+        <div class="err" id="errCaps"></div>
       </div>
       <div id="freeBox">
       <p class="sub">Pick something, then click the grid. Click an ornament to swap it. Nobody's tree should look like yours.</p>
@@ -393,7 +400,7 @@ $('btnCheck').onclick=async ()=>{
   $('errCheck').innerHTML = correct===6 ? '<span class="ok">All 6 lit. Nice.</span>' : correct+' of 6 are right. Fix the red ones: x is left/right, y is up/down.';
   try{ await apiPost({action:'step1', full:S.full, cls:S.cls, sem:S.sem, correct, outOf:6, tries:S.tries, minutes:minutes()}) }catch(e){}
 };
-$('btnToStep2').onclick=()=>{ S.step=2; if(!S.orn) S.orn=S.targets.map(t=>({x:t.x,y:t.y,c:t.c,i:'dot'})); save(); route() };
+$('btnToStep2').onclick=()=>{ S.step=2; S.capsPhase=S.capsPhase||'place'; if(!S.orn) S.orn=S.targets.map(t=>({x:t.x,y:t.y,c:t.c,i:'dot'})); save(); route() };
 
 // ---------- step 2 ----------
 let tool={c:ZH.ornColors[0].hex, i:'star', mode:'place'};
@@ -424,61 +431,100 @@ function setMode(m){ tool.mode=m; document.querySelectorAll('#modes button').for
 document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{ setMode(b.dataset.m); step2Tools() });
 $('tgLights').onclick=()=>{ S.lights=!S.lights; save(); step2Tools(); drawStep2() };
 $('tgNight').onclick=()=>{ S.night=!S.night; save(); step2Tools(); drawStep2() };
-// four guided decorations with coordinates, then free decorating
-const GUIDE_ITEMS=[{i:'msk',name:'Ms. K',c:'#E0601A'},{i:'prin1',name:'The principal',c:'#1F6FE5'},{i:'lizet',name:'Lizet',c:'#F5B700'},{i:'cap',name:'Graduation cap',c:'#1F6FE5'}];
-function makeGuide(){
-  const taken=p=>S.orn.some(o=>o.x===p[0]&&o.y===p[1]);
-  const pts=[]; for(let x=-4;x<=4;x++) for(let y=-3;y<=5;y++) if(insideTree(x,y)&&!onEdge(x,y)&&x!==0&&y!==0&&!taken([x,y])) pts.push([x,y]);
-  const quads=[(x,y)=>x<0&&y>0,(x,y)=>x>0&&y>0,(x,y)=>x<0&&y<0,(x,y)=>x>0&&y<0];
-  for(let i=quads.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [quads[i],quads[j]]=[quads[j],quads[i]] }
-  return GUIDE_ITEMS.map((g,n)=>{ const c=pts.filter(p=>quads[n](p[0],p[1])); const p=c[Math.floor(Math.random()*c.length)]||pts[n]; return Object.assign({x:p[0],y:p[1],done:false},g) });
-}
-function guiding(){ return S.guide && S.guide.some(g=>!g.done) }
-function renderGuide(){
-  const on=guiding();
-  $('guideBox').classList.toggle('hidden',!on); $('freeBox').classList.toggle('hidden',on);
-  $('s2title').textContent = on ? 'Hang the VIPs' : 'Make it yours';
+// Step 2 part A: students place 5 caps (no 3 on a line), part B: type each cap's coordinates (2 points each), then free decorating
+const CAP_COLORS=['#E0601A','#F5B700','#1F6FE5','#8E1B3A','#7F77DD'], CAP_NAMES=['Orange','Yellow','Blue','Burgundy','Purple'];
+function onTree(x,y){ return insideTree(x,y)||onEdge(x,y) }
+function collinear(a,b,c){ return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)===0 }
+function lineTrouble(pts,p){ for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++) if(collinear(pts[i],pts[j],p)) return [pts[i],pts[j]]; return null }
+function capsPhase(){ return S.capsPhase||'place' }
+function renderCaps(){
+  const ph=capsPhase(), on=ph!=='done';
+  $('capBox').classList.toggle('hidden',!on); $('freeBox').classList.toggle('hidden',on);
+  $('s2title').textContent = ph==='place' ? 'Place 5 caps' : ph==='type' ? 'Name their points' : 'Make it yours';
   if(!on) return;
-  if(S.gActive==null||S.guide[S.gActive].done) S.gActive=S.guide.findIndex(g=>!g.done);
-  const ul=$('guideList'); ul.innerHTML='';
-  S.guide.forEach((g,n)=>{
-    const li=document.createElement('li'); li.className=g.done?'good':(n===S.gActive?'on':'');
+  S.caps=S.caps||[];
+  $('capRule').classList.toggle('hidden',ph!=='place');
+  $('capSub').textContent = ph==='place'
+    ? 'Click 5 spots on the tree for your graduation caps. You choose where. Click a cap again to pick it back up.'
+    : 'Type the (x, y) point of each cap. 2 points for each one you get right on the first check.';
+  $('btnCaps').textContent = ph==='place' ? 'Done placing' : 'Check my points';
+  const ul=$('capList'); ul.innerHTML='';
+  CAP_COLORS.forEach((c,n)=>{
+    const cap=S.caps[n], li=document.createElement('li'), st=(S.capStatus||[])[n];
+    li.className = ph==='type' ? (st==='ok'?'good':st==='bad'?'bad':'') : (cap?'good':(n===S.caps.length?'on':''));
+    li.style.cursor='default';
     const ic=document.createElementNS(NS,'svg'); ic.setAttribute('viewBox','-21 -21 42 42'); ic.setAttribute('width','36'); ic.setAttribute('height','36'); ic.style.flex='none';
-    ic.appendChild(ornShape(g.i,g.c,1));
-    li.appendChild(ic);
-    const t=document.createElement('span'); t.innerHTML='<b></b><span class="note"></span>'; t.querySelector('b').textContent=g.name; t.querySelector('.note').textContent=g.done?'Hung!':(n===S.gActive?'Click its spot on the grid':'Waiting'); li.appendChild(t);
-    li.insertAdjacentHTML('beforeend','<span class="co">('+g.x+', '+g.y+')</span><span class="st">'+(g.done?'<span class="ok">✓</span>':'')+'</span>');
-    li.onclick=()=>{ if(g.done) return; S.gActive=n; save(); renderGuide() };
+    ic.appendChild(ornShape('cap',c,1)); li.appendChild(ic);
+    const t=document.createElement('span'); t.innerHTML='<b></b><span class="note"></span>'; t.querySelector('b').textContent=CAP_NAMES[n]+' cap';
+    t.querySelector('.note').textContent = ph==='place' ? (cap?'Placed':(n===S.caps.length?'Click a spot on the tree':'Waiting'))
+      : st==='ok' ? 'Right!' : st==='bad' ? 'Look again' : 'Type its point';
+    li.appendChild(t);
+    if(ph==='type'){
+      const a=(S.capAns||[])[n]||['',''];
+      const box=document.createElement('span'); box.className='coin';
+      box.innerHTML='(<input inputmode="numeric" aria-label="x of '+CAP_NAMES[n]+' cap">,<input inputmode="numeric" aria-label="y of '+CAP_NAMES[n]+' cap">)';
+      const [ix,iy]=box.querySelectorAll('input'); ix.value=a[0]; iy.value=a[1];
+      [ix,iy].forEach((inp,k)=>{ inp.disabled = st==='ok';
+        inp.addEventListener('input',()=>{ S.capAns=S.capAns||[]; S.capAns[n]=S.capAns[n]||['','']; S.capAns[n][k]=inp.value.trim(); save(); $('errCaps').textContent='' });
+        inp.addEventListener('focus',()=>{ capFocus=n; drawStep2() }); });
+      li.appendChild(box);
+      if(st==='ok' && (S.capFirst||[])[n]) li.insertAdjacentHTML('beforeend','<span class="pts">+2</span>');
+    }
     ul.appendChild(li);
   });
 }
-function guideClick(p){
-  const g=S.guide[S.gActive]; if(!g) return;
-  S.gTries=(S.gTries||0)+1;
-  if(p.x===g.x&&p.y===g.y){
-    g.done=true; $('errGuide').textContent='';
-    const i=S.orn.findIndex(o=>o.x===p.x&&o.y===p.y);
-    if(i>=0) S.orn.splice(i,1);
-    S.orn.push({x:g.x,y:g.y,c:g.c,i:g.i});
-    if(!guiding()){ $('errGuide').textContent=''; tool.i='star'; }
-  } else {
-    $('errGuide').textContent='That spot is ('+p.x+', '+p.y+'). '+g.name+' goes at ('+g.x+', '+g.y+'): x first (left/right), then y (up/down).';
-  }
-  save(); renderGuide(); step2Tools(); drawStep2();
+let capFocus=-1;
+function capOrnaments(){
+  const ph=capsPhase(); if(ph==='done') return [];
+  return (S.caps||[]).map((p,n)=>({x:p.x,y:p.y,c:CAP_COLORS[n],i:'cap',ring: ph==='type'&&n===capFocus ? '#1F6FE5' : (S.capBad&&S.capBad.some(q=>q.x===p.x&&q.y===p.y) ? '#C8283E' : undefined)}));
 }
+function capClick(p){
+  if(capsPhase()!=='place') return;
+  S.caps=S.caps||[]; S.capBad=null; $('errCaps').textContent='';
+  const i=S.caps.findIndex(q=>q.x===p.x&&q.y===p.y);
+  if(i>=0){ S.caps.splice(i,1); save(); renderCaps(); drawStep2(); return }
+  if(S.caps.length>=5){ $('errCaps').textContent='You have 5. Click a cap to pick it up, or hit Done placing.'; return }
+  if(!onTree(p.x,p.y)){ $('errCaps').textContent='('+p.x+', '+p.y+') is off the tree. Put caps on the tree.'; return }
+  if(S.orn.some(o=>o.x===p.x&&o.y===p.y)){ $('errCaps').textContent='An ornament from Step 1 is already there. Pick another spot.'; return }
+  const bad=lineTrouble(S.caps,p);
+  if(bad){ S.capBad=bad.concat([p]); $('errCaps').textContent='That makes 3 caps on one straight line ('+bad.map(q=>'('+q.x+', '+q.y+')').join(', ')+' and ('+p.x+', '+p.y+')). Pick a spot off that line.'; drawStep2(p); return }
+  S.caps.push(p); save(); renderCaps(); drawStep2();
+}
+$('btnCaps').onclick=async ()=>{
+  const ph=capsPhase(); $('errCaps').textContent='';
+  if(ph==='place'){
+    if((S.caps||[]).length<5){ $('errCaps').textContent='Place all 5 caps first.'; return }
+    S.capsPhase='type'; S.capAns=[]; S.capStatus=[]; save(); renderCaps(); drawStep2(); return;
+  }
+  const ans=CAP_COLORS.map((c,n)=>(S.capAns||[])[n]||['','']);
+  if(ans.some(a=>a[0]===''||a[1]==='')){ $('errCaps').textContent='Fill in x and y for all 5 caps.'; return }
+  if(ans.some(a=>!/^[-−]?\d+$/.test(a[0])||!/^[-−]?\d+$/.test(a[1]))){ $('errCaps').textContent='Use whole numbers like 3 or -2.'; return }
+  const num=v=>Number(String(v).replace('−','-'));
+  const first=!S.capChecked;
+  S.capStatus=S.caps.map((p,n)=>num(ans[n][0])===p.x&&num(ans[n][1])===p.y?'ok':'bad');
+  if(first){ S.capChecked=true; S.capFirst=S.capStatus.map(s=>s==='ok'); S.capScore=S.capFirst.filter(Boolean).length*2 }
+  S.capTries=(S.capTries||0)+1;
+  const allOk=S.capStatus.every(s=>s==='ok');
+  save(); renderCaps(); drawStep2();
+  $('errCaps').innerHTML = allOk ? '<span class="ok">All 5 right. You earned '+S.capScore+' of 10 points.</span>'
+    : S.capStatus.filter(s=>s==='ok').length+' of 5 right. Fix the red ones to keep going: x is left/right, y is up/down.'+(first?' You earned '+S.capScore+' of 10 points.':'');
+  try{ await apiPost({action:'caps', full:S.full, cls:S.cls, sem:S.sem, points:S.capScore, caps:S.caps, answers:ans, firstTry:S.capFirst, tries:S.capTries, minutes:minutes()}) }catch(e){}
+  if(allOk){ setTimeout(()=>{ S.capsPhase='done'; S.caps.forEach((p,n)=>S.orn.push({x:p.x,y:p.y,c:CAP_COLORS[n],i:'cap'})); save(); renderCaps(); step2Tools(); drawStep2() }, 1400) }
+};
 function step2Init(){
   if(!S.treeColor) S.treeColor=ZH.treeColors[0].hex; if(!S.frame) S.frame='tp';
-  if(!S.guide) S.guide=makeGuide();
-  save(); renderGuide(); step2Tools(); drawStep2();
+  save(); renderCaps(); step2Tools(); drawStep2();
 }
-function drawStep2(){
-  drawScene($('svg2'), treeOpts({labels:true}));
+function drawStep2(ghost){
+  const extra=capOrnaments(); if(ghost) extra.push({x:ghost.x,y:ghost.y,c:'#C8283E',i:'cap',ring:'#C8283E'});
+  drawScene($('svg2'), treeOpts({labels:true, ornaments:S.orn.concat(extra)}));
+  if(S.capBad&&S.capBad.length===3){ const [a,b]=S.capBad; $('svg2').appendChild(svgEl('line',{x1:px(a.x+(a.x-b.x)*9),y1:py(a.y+(a.y-b.y)*9),x2:px(b.x+(b.x-a.x)*9),y2:py(b.y+(b.y-a.y)*9),stroke:'#C8283E','stroke-width':3,'stroke-dasharray':'8 6'})) }
   $('ornCount').textContent=S.orn.length+' ornaments on your tree (up to 40)';
 }
 let drag=null;
 $('svg2').addEventListener('pointerdown',e=>{
   const p=svgPoint($('svg2'),e); if(!p) return;
-  if(guiding()){ guideClick(p); return }
+  if(capsPhase()!=='done'){ capClick(p); return }
   const i=S.orn.findIndex(o=>o.x===p.x&&o.y===p.y);
   $('errSubmit').textContent='';
   if(tool.mode==='move'){ if(i>=0){ drag={i}; $('svg2').setPointerCapture(e.pointerId) } return }

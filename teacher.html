@@ -192,7 +192,7 @@ function renderRoom(){
     let bar=''; for(let i=0;i<6;i++) bar+='<i class="'+(i<ok?'f':'')+'"></i>';
     const nm=document.createElement('div'); nm.className='nm'; nm.textContent=s.first;
     d.appendChild(nm);
-    d.insertAdjacentHTML('beforeend','<div class="bar">'+bar+'</div><div class="meta">'+(s.tree?'Tree in · ':s.step1&&ok===6?'Step 2 · ':s.step1?'Step 1 · ':'Signed in · ')+'bonus '+s.bonus+' · '+SESSION_LABELS[s.session]+'</div>');
+    d.insertAdjacentHTML('beforeend','<div class="bar">'+bar+'</div><div class="meta">'+(s.tree?'Tree in · ':s.step1&&ok===6?'Step 2 · ':s.step1?'Step 1 · ':'Signed in · ')+(s.caps!=null&&s.caps!==''?'caps '+s.caps+'/10 · ':'')+'bonus '+s.bonus+' · '+SESSION_LABELS[s.session]+'</div>');
     c.appendChild(d);
   });
   const now=roster.filter(s=>s.session===session).length;
