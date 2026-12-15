@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>(0, Ho-Ho) teacher screen</title>
-<meta name="claude:search" content="Teacher screen for the coordinate-plane tree lesson: call on students with quick questions, open bonus questions, see who is signed in and the gallery of submitted trees.">
+<meta name="claude:search" content="Teacher screen for the coordinate-plane tree lesson: call on students with quick questions, open timed 15-second bonus questions at random, see who is signed in and browse the gallery of signed tree cards.">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0F1B33;--ink:#16233B;--muted:#5B6B82;--line:#DCE3EE;--orange:#E0601A;--yellow:#F5B700;--blue:#1F6FE5;--green:#1E8E4E;--red:#D93A3A}
+:root{--navy:#0F1B33;--ink:#16233B;--muted:#5B6B82;--line:#DCE3EE;--orange:#E0601A;--yellow:#F5B700;--blue:#1F6FE5;--green:#1E8E4E;--red:#C8283E;--burg:#8E1B3A}
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--navy)}
 h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
@@ -59,7 +59,13 @@ main{padding:0 22px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minm
 .code{font-family:'Space Grotesk';font-size:64px;font-weight:700;letter-spacing:.08em;text-align:center;color:var(--orange);margin:8px 0}
 .wide{grid-column:1/-1}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:14px}
-.gallery figure{margin:0;background:#F3F6FB;border-radius:14px;padding:8px;text-align:center}
+.gallery figure{margin:0;background:#F3F6FB;border-radius:14px;padding:8px;text-align:center;cursor:pointer}
+.gallery figcaption small{display:block;font-family:Inter;font-weight:500;font-size:12px;color:var(--muted)}
+.tclock{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+.tclock .num{width:78px;height:78px;border-radius:50%;background:var(--orange);color:#fff;font-family:'Space Grotesk';font-size:40px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.tclock .num.low{background:var(--burg)}
+.tclock .num.done{background:#B8C3D3}
+.qgrid .btn.asked{opacity:.55}
 .gallery svg{width:100%;height:auto;display:block;border-radius:8px}
 .gallery figcaption{font-family:'Space Grotesk';font-weight:700;margin-top:6px;font-size:17px}
 .hidden{display:none!important}
@@ -108,7 +114,9 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
 
   <section class="card">
     <h2>Bonus box</h2>
+    <div class="tclock hidden" id="tclock"><div class="num" id="tnum">15</div><div class="status" id="tlabel"></div></div>
     <div class="status" id="bonusStatus"></div>
+    <div class="row" style="justify-content:flex-start"><button class="btn or" id="btnRandom">Random bonus question</button></div>
     <div class="qgrid" id="qgrid"></div>
     <div class="row" style="justify-content:flex-start">
       <button class="btn rd" id="btnClose">Close bonus</button>
@@ -136,7 +144,7 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
 <script>
 const $ = id => document.getElementById(id);
 let KEY = ''; try{ KEY = localStorage.getItem('zhh-teacher-key')||'' }catch(e){}
-if(!SCRIPT_URL){ $('previewBar').classList.remove('hidden'); KEY = KEY || 'preview' }
+if(!LIVE){ $('previewBar').classList.remove('hidden'); KEY = KEY || 'preview' }
 $('btnReset').onclick=()=>{ mock.reset(); refresh() };
 
 const BONUS = [
@@ -212,18 +220,36 @@ async function mark(result){
 }
 $('btnGot').onclick=()=>mark('Got it'); $('btnMiss').onclick=()=>mark('Missed');
 
-// ---------- bonus ----------
+// ---------- bonus (15-second timer) ----------
+let tEnd=0, localAt=0;
+function askedKey(){ return 'zhh-asked-'+laNow().date+'-'+session }
+function asked(){ try{ return JSON.parse(localStorage.getItem(askedKey()))||[] }catch(e){ return [] } }
+function markAsked(id){ const a=asked(); if(!a.includes(id)) a.push(id); try{ localStorage.setItem(askedKey(),JSON.stringify(a)) }catch(e){} }
+async function openBonus(id){
+  bonusQ=id; showAns=false; localAt=Date.now(); tEnd=Date.now()+BONUS_SECONDS*1000; markAsked(id); renderBonus(); tick();
+  await apiPost({action:'setBonus', key:KEY, q:id}); loadAnswers();
+}
+$('btnRandom').onclick=()=>{ const a=asked(); let pool=BONUS.filter(b=>!a.includes(b.id)); if(!pool.length) pool=BONUS; openBonus(pool[Math.floor(Math.random()*pool.length)].id) };
 function renderBonus(){
-  const g=$('qgrid'); g.innerHTML='';
-  BONUS.forEach(b=>{ const x=document.createElement('button'); x.className='btn'+(bonusQ===b.id?' on':''); x.textContent=b.label;
-    x.onclick=async()=>{ bonusQ=b.id; showAns=false; renderBonus(); await apiPost({action:'setBonus', key:KEY, q:b.id}); loadAnswers() }; g.appendChild(x) });
+  const g=$('qgrid'); g.innerHTML=''; const a=asked();
+  BONUS.forEach(b=>{ const x=document.createElement('button'); x.className='btn'+(bonusQ===b.id?' on':'')+(a.includes(b.id)&&bonusQ!==b.id?' asked':''); x.textContent=(a.includes(b.id)?'✓ ':'')+b.label;
+    x.onclick=()=>openBonus(b.id); g.appendChild(x) });
   const cur=BONUS.find(b=>b.id===bonusQ);
-  $('bonusStatus').innerHTML = cur ? 'Open now: <b>'+cur.label+'</b>. Ask it out loud.' : 'Closed. Click a question to open the box on their screens.';
+  $('bonusStatus').innerHTML = cur ? 'Open: <b>'+cur.label+'</b>. Ask it out loud.' : 'Closed. Pick a question or hit Random: their box jumps up with a 15-second timer.';
   $('answers').classList.toggle('hidden',!showAns||!cur);
   $('btnAnswers').textContent = showAns ? 'Hide answers' : 'Show answers';
   $('ansKey').innerHTML = cur ? '<b>'+cur.label+':</b> '+cur.key : BONUS.map(b=>'<b>'+b.label+':</b> '+b.key).join('<br>');
 }
-$('btnClose').onclick=async()=>{ await apiPost({action:'setBonus', key:KEY, q:'closed'}); bonusQ='closed'; renderBonus() };
+function tick(){
+  const cur=BONUS.find(b=>b.id===bonusQ), rem=Math.max(0,(tEnd-Date.now())/1000);
+  $('tclock').classList.toggle('hidden',!cur||!tEnd);
+  if(!cur||!tEnd) return;
+  const n=Math.ceil(rem); $('tnum').textContent=n||'0';
+  $('tnum').classList.toggle('low',n>0&&n<=5); $('tnum').classList.toggle('done',n===0);
+  $('tlabel').innerHTML = n>0 ? 'Timer running on their screens' : "Time's up. Click Show answers to mark them.";
+}
+setInterval(tick,250);
+$('btnClose').onclick=async()=>{ localAt=Date.now(); await apiPost({action:'setBonus', key:KEY, q:'closed'}); bonusQ='closed'; tEnd=0; renderBonus(); tick() };
 $('btnAnswers').onclick=()=>{ showAns=!showAns; renderBonus(); loadAnswers() };
 $('btnKeyShow').onclick=()=>$('ansKey').classList.toggle('hidden');
 async function loadAnswers(){
@@ -249,10 +275,8 @@ $('btnCode').onclick=()=>{ const h=$('code').classList.toggle('hidden'); $('btnC
 // ---------- gallery ----------
 async function loadGallery(){
   const r=await apiGet({action:'gallery'}); const g=$('gallery'); g.innerHTML='';
-  (r.trees||[]).forEach(t=>{ const f=document.createElement('figure'); const s=document.createElementNS(NS,'svg');
-    drawScene(s,{treeColor:t.color, ornaments:t.orn, faint:true}); f.appendChild(s);
-    const c=document.createElement('figcaption'); c.textContent=t.first; f.appendChild(c); g.appendChild(f) });
-  $('lotCount').textContent=(r.trees||[]).length+' trees';
+  (r.trees||[]).forEach(t=>g.appendChild(galleryFigure(t,false)));
+  $('lotCount').textContent=(r.trees||[]).length+' trees · click one to read its card';
 }
 
 // ---------- refresh ----------
@@ -261,12 +285,13 @@ async function refresh(){
   try{
     const r=await apiGet({action:'roster', key:KEY});
     if(r.error){ if(/key/i.test(r.error)){ try{ localStorage.removeItem('zhh-teacher-key') }catch(e){} KEY=''; needKey() } return }
-    roster=r.students||[]; if(r.bonus) bonusQ=r.bonus;
+    roster=r.students||[];
+    if(r.bonus && Date.now()-localAt>6000){ if(r.bonus!==bonusQ){ bonusQ=r.bonus; } if(bonusQ!=='closed'){ const e=Date.now()+Number(r.left||0)*1000; if(!tEnd||Math.abs(e-tEnd)>1500) tEnd=e } else tEnd=0 }
     renderRoom(); renderBonus(); loadAnswers();
   }catch(e){}
 }
 renderBonus(); refresh(); loadGallery();
-setInterval(refresh,5000); setInterval(loadGallery,20000);
+setInterval(refresh,4000); setInterval(loadGallery,30000);
 </script>
 </body>
 </html>
