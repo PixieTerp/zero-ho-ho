@@ -31,7 +31,6 @@ button{font:inherit;cursor:pointer}
 .top .brand{font-family:'Space Grotesk';font-weight:700;font-size:18px}
 .top .brand small{display:block;font-family:Inter;font-weight:500;font-size:12px;opacity:.7}
 .top .who{margin-left:auto;font-size:14px;opacity:.85}
-.top .out{background:none;border:1.5px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;font-size:13px;font-weight:600;min-height:36px;padding:4px 10px}
 main{max-width:1060px;margin:0 auto;padding:8px 16px 170px}
 main.wide{max-width:1320px}
 .card{background:#fff;border-radius:18px;padding:22px}
@@ -59,7 +58,7 @@ input[type=text]:focus{border-color:var(--blue)}
 <div class="top">
   <img src="logo.png" alt="Thrivepoint logo">
   <div class="brand">Pixie Math<small>Ms. Strigina</small></div>
-  <div class="who" id="who"></div><button id="btnOut" class="out hidden">Start over</button>
+  <div class="who" id="who"></div>
 </div>
 <main id="main">
 
@@ -262,6 +261,7 @@ input[type=text]:focus{border-color:var(--blue)}
 </section>
 
 </main>
+<button id="btnOut" aria-label="Version" style="position:fixed;left:8px;bottom:6px;background:none;border:0;color:#fff;opacity:.25;font-size:11px;padding:4px;min-height:0">v2</button>
 
 <style>
 .dock{position:fixed;right:16px;bottom:16px;width:350px;max-width:calc(100% - 32px);background:#fff;border-radius:16px;padding:14px 16px;border:3px solid #C9D3E2;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:5}
@@ -295,7 +295,7 @@ input[type=text]:focus{border-color:var(--blue)}
   <div class="err" id="errBonus"></div>
 </div>
 
-<script src="shared.js?v=1797367583"></script>
+<script src="shared.js?v=1797367637"></script>
 <script>
 {
 const WORK_CODE = 'R0FSTEFORA==';
@@ -311,7 +311,7 @@ function show(id){
   window.scrollTo(0,0);
   $('dock').classList.toggle('hidden', id==='scrSignin');
   $('who').textContent = S.full ? firstName(S.full)+' · '+(S.sem||'') : '';
-  $('btnOut').classList.toggle('hidden', !S.full); $('btnOut').textContent='Start over';
+  $('btnOut').textContent='v2';
 }
 function minutes(){ return S.start ? Math.round((Date.now()-S.start)/60000) : 0 }
 function treeOpts(extra){ return Object.assign({treeColor:S.treeColor, ornaments:S.orn, frame:S.frame, lights:S.lights, night:S.night, face:S.face}, extra||{}) }
@@ -670,9 +670,9 @@ setInterval(pollBonus,2000);
 // ---------- start over (clears this browser's saved progress; asks twice) ----------
 $('btnOut').onclick=()=>{
   const b=$('btnOut');
-  if(b.textContent!=='Sure? Click again'){ b.textContent='Sure? Click again'; setTimeout(()=>{ if(b.textContent==='Sure? Click again') b.textContent='Start over' },4000); return }
+  if(b.textContent!=='reset?'){ b.textContent='reset?'; setTimeout(()=>{ if(b.textContent==='reset?') b.textContent='v2' },3000); return }
   try{ localStorage.removeItem('zhh-student') }catch(e){}
-  S={}; $('inName').value=''; $('inClass').value=''; sem=''; document.querySelectorAll('#semSeg button').forEach(x=>x.classList.remove('on')); route();
+  S={}; $('inName').value=''; $('inClass').value=''; sem=''; document.querySelectorAll('#semSeg button').forEach(x=>x.classList.remove('on')); b.textContent='v2'; route();
 };
 
 // ---------- router ----------
