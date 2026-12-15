@@ -18,7 +18,6 @@ const ZH = {
   faces: [
     { id: 'msk', name: 'Ms. K', src: 'faces/msk.png' },
     { id: 'prin1', name: 'Principal', src: 'faces/prin1.png' },
-    { id: 'prin2', name: 'Principal (tree day)', src: 'faces/prin2.png' },
     { id: 'lizet', name: 'Lizet', src: 'faces/lizet.png' }
   ],
   frames: [
@@ -41,6 +40,7 @@ function isFace(kind) { return kind === 'me' || ZH.faces.some(f => f.id === kind
 // One ornament centered at 0,0. k = scale. face = data URL for the student's own face ('me').
 function ornShape(kind, color, k, face) {
   k = k || 1;
+  if (kind === 'prin2') kind = 'prin1';
   const g = svgEl('g', {});
   const edge = color.toUpperCase() === '#FFFFFF' ? '#8A8A8A' : '#FFFFFF';
   const s = n => (n * k).toFixed(1);
