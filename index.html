@@ -174,7 +174,8 @@ input[type=text]:focus{border-color:var(--blue)}
       <div class="tools">
         <div class="modes" id="modes"><button data-m="place" class="on">Place / swap</button><button data-m="move">Move</button><button data-m="erase">Erase</button></div>
         <div><div class="lab">Ornaments</div><div class="icrow" id="icSw"></div></div>
-        <div><div class="lab">Faces</div><div class="icrow" id="faceSw"></div></div>
+        <div><div class="lab">Coldarments: Do you know TP staff?</div><div class="icrow" id="faceSw"></div></div>
+        <div><div class="lab">Your face (optional)</div><div class="icrow" id="meSw"></div></div>
         <div><div class="lab">Ornament color</div><div class="swrow" id="ornSw"></div></div>
         <div><div class="lab">Tree color</div><div class="swrow" id="treeSw"></div></div>
         <div><div class="lab">Frame</div><div class="frames" id="frameSw"></div></div>
@@ -295,7 +296,7 @@ input[type=text]:focus{border-color:var(--blue)}
   <div class="err" id="errBonus"></div>
 </div>
 
-<script src="shared.js?v=1797367637"></script>
+<script src="shared.js?v=1797378511"></script>
 <script>
 {
 const WORK_CODE = 'R0FSTEFORA==';
@@ -416,8 +417,9 @@ function iconButton(k, label, parent){
 function step2Tools(){
   const is=$('icSw'); is.innerHTML=''; ZH.icons.forEach(k=>iconButton(k, k==='cap'?'Graduation cap':k, is));
   const fs=$('faceSw'); fs.innerHTML=''; ZH.faces.forEach(f=>iconButton(f.id, f.name, fs));
-  if(S.face) iconButton('me','My face',fs);
-  const cam=document.createElement('button'); cam.className='cam'; cam.textContent=S.face?'Retake my face':'+ My face'; cam.onclick=openCam; fs.appendChild(cam);
+  const ms=$('meSw'); ms.innerHTML='';
+  if(S.face) iconButton('me','My face',ms);
+  const cam=document.createElement('button'); cam.className='cam'; cam.textContent=S.face?'Retake my face':'+ Add my face'; cam.onclick=openCam; ms.appendChild(cam);
   const os=$('ornSw'); os.innerHTML='';
   ZH.ornColors.forEach(t=>{ const b=document.createElement('button'); b.style.background=t.hex; b.title=t.name; b.setAttribute('aria-label','Ornament color '+t.name);
     if(tool.c===t.hex) b.classList.add('on'); b.onclick=()=>{ tool.c=t.hex; step2Tools() }; os.appendChild(b) });
