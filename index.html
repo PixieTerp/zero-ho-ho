@@ -223,6 +223,9 @@ input[type=text]:focus{border-color:var(--blue)}
 .share{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px;border-radius:12px;background:#F3F6FB;font-size:15px;font-weight:600;cursor:pointer}
 .share input{width:22px;height:22px;flex:none;margin-top:1px}
 .share small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px}
+.share.pick{flex-direction:column;gap:8px;cursor:default}
+.share.pick label{display:flex;gap:10px;align-items:center;font-weight:500;cursor:pointer;min-height:36px}
+.share.pick input{width:20px;height:20px;margin:0}
 </style>
 <section id="scrStep3" class="hidden">
   <div class="work big">
@@ -240,6 +243,11 @@ input[type=text]:focus{border-color:var(--blue)}
       <label class="f">Sign your tree</label>
       <canvas id="sig" class="sigpad" width="480" height="160" aria-label="Signature pad"></canvas>
       <div class="sigrow"><span>Use your mouse or finger.</span><button id="sigClear">Clear</button></div>
+      <div class="share pick" id="textRow" role="radiogroup" aria-label="Who can see your 3 and 3">
+        <span><b>Who can see your 3 and 3?</b> <small>Pick one. Your tree and signature show either way.</small></span>
+        <label><input type="radio" name="shareText" value="yes"> Classmates can read them in the tree lot</label>
+        <label><input type="radio" name="shareText" value="no"> Keep them private: only Ms. K sees them</label>
+      </div>
       <label class="share hidden" id="shareRow"><input type="checkbox" id="inShare"> <span>Show my face to classmates in the tree lot. <small>Off = only Ms. K can see your photo. If you turn it on, she still checks it first.</small></span></label>
       <button class="btn wide" id="btnSubmit">Submit my tree</button>
       <div class="err" id="errSign"></div>
@@ -300,7 +308,7 @@ input[type=text]:focus{border-color:var(--blue)}
   <div class="err" id="errBonus"></div>
 </div>
 
-<script src="shared.js?v=1797440687"></script>
+<script src="shared.js?v=1797447266"></script>
 <script>
 {
 const WORK_CODE = 'R0FSTEFORA==';
@@ -593,6 +601,7 @@ $('sigClear').onclick=()=>{ pg.clearRect(0,0,pad.width,pad.height); inked=false;
 function step3Init(){
   const usesMe=(S.orn||[]).some(o=>o.i==='me');
   $('shareRow').classList.toggle('hidden',!usesMe); $('inShare').checked=!!S.shareFace;
+  document.querySelectorAll('input[name=shareText]').forEach(r=>r.checked = S.shareText===r.value);
   $('inDedic').value=S.dedic||'';
   ['wins','plans'].forEach(id=>$(id).querySelectorAll('input').forEach((inp,i)=>inp.value=(S[id]||[])[i]||''));
   pg.clearRect(0,0,pad.width,pad.height);
@@ -601,17 +610,19 @@ function step3Init(){
 }
 function drawStep3(){ drawScene($('svg3'), treeOpts({sig:S.sig})) }
 $('inShare').onchange=()=>{ S.shareFace=$('inShare').checked; save() };
+document.querySelectorAll('input[name=shareText]').forEach(r=>r.onchange=()=>{ S.shareText=r.value; save(); $('errSign').textContent='' });
 $('btnBack2').onclick=()=>{ S.step=2; save(); route() };
 $('btnSubmit').onclick=async ()=>{
   const wins=(S.wins||[]).map(s=>(s||'').trim()), plans=(S.plans||[]).map(s=>(s||'').trim()), dedic=(S.dedic||'').trim();
   if(!dedic){ $('errSign').textContent='Who is this tree for? Fill in the first line.'; return }
   if(wins.filter(Boolean).length<3){ $('errSign').textContent='Write 3 things you did in 2026.'; return }
   if(plans.filter(Boolean).length<3){ $('errSign').textContent="Write 3 things you'll do in 2027."; return }
+  if(!S.shareText){ $('errSign').textContent='Pick who can see your 3 and 3.'; return }
   if(!S.sig){ $('errSign').textContent='Sign your tree in the box.'; return }
   $('btnSubmit').disabled=true;
   try{
     const usesMe=(S.orn||[]).some(o=>o.i==='me');
-    const r=await apiPost({action:'tree', full:S.full, cls:S.cls, sem:S.sem, color:S.treeColor, orn:S.orn, frame:S.frame, lights:!!S.lights, night:!!S.night, face:usesMe?(S.face||''):'', shareFace:usesMe&&!!S.shareFace, sig:S.sig, wins, plans, dedic, minutes:minutes()});
+    const r=await apiPost({action:'tree', full:S.full, cls:S.cls, sem:S.sem, color:S.treeColor, orn:S.orn, frame:S.frame, lights:!!S.lights, night:!!S.night, face:usesMe?(S.face||''):'', shareFace:usesMe&&!!S.shareFace, shareText:S.shareText==='yes', sig:S.sig, wins, plans, dedic, minutes:minutes()});
     if(r && r.ok===false) throw new Error(r.error);
     S.face=''; // the photo is erased from this computer once it is sent
     S.submitted=true; S.step=4; save(); route();
