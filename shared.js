@@ -20,7 +20,14 @@ const ZH = {
     { id: 'prin1', name: 'Principal', src: 'faces/prin1.png' },
     { id: 'lizet', name: 'Lizet', src: 'faces/lizet.png' },
     { id: 'watson', name: 'Coach Watson', src: 'faces/watson.png' },
-    { id: 'ryan', name: 'Mr. Ryan', src: 'faces/ryan.png' }
+    { id: 'ryan', name: 'Mr. Ryan', src: 'faces/ryan.png' },
+    { id: 'aleta', name: 'Aleta', src: 'faces/aleta.png' },
+    { id: 'drew', name: 'Drew', src: 'faces/drew.png' },
+    { id: 'msb', name: 'Ms. B', src: 'faces/msb.png' },
+    { id: 'veronica', name: 'Veronica', src: 'faces/veronica.png' },
+    { id: 'young', name: 'Ms. Young', src: 'faces/young.png' },
+    { id: 'dey', name: 'Ms. Dey', src: 'faces/dey.png' },
+    { id: 'pup', name: 'Our pup', src: 'faces/pup.png' }
   ],
   frames: [
     { id: 'none', name: 'No frame' }, { id: 'tp', name: 'Thrivepoint sweater' },
