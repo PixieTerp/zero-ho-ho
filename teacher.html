@@ -93,6 +93,7 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
   <div class="right">
     <button class="pill" id="sessPill" title="Click to switch session"></button>
     <span class="pill" id="datePill"></span>
+    <a class="pill" href="faces.html" target="_blank" style="text-decoration:none">Faces (private)</a>
   </div>
 </div>
 
@@ -150,7 +151,7 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
   </section>
 </main>
 
-<script src="shared.js?v=1797378616"></script>
+<script src="shared.js?v=1797379271"></script>
 <script>
 const $ = id => document.getElementById(id);
 let KEY = ''; try{ KEY = localStorage.getItem('zhh-teacher-key')||'' }catch(e){}
@@ -286,28 +287,19 @@ $('btnCode').onclick=()=>{ const h=$('code').classList.toggle('hidden'); $('btnC
 let onlyWaiting=false;
 async function review(t,status){ await apiPost({action:'review', key:KEY, row:t.row, status}); loadGallery() }
 galleryFigure.extra=(f,t)=>{
-  const waiting=t.hasFace && t.review!=='ok' && t.review!=='noface';
-  if(waiting) f.classList.add('wait'); if(t.review==='hidden') f.classList.add('hid');
+  if(t.review==='hidden') f.classList.add('hid');
   const d=document.createElement('div'); d.className='rev';
-  if(t.hasFace && t.review!=='noface'){
-    if(waiting){ const im=document.createElement('img'); im.className='peek'; im.src=t._face; im.alt='Photo face, blurred. Click to peek'; im.title='Click to peek'; im.onclick=e=>{ e.stopPropagation(); im.classList.toggle('on') }; d.appendChild(im); d.insertAdjacentHTML('beforeend','<span class="tag">Face waiting</span>') }
-    else d.insertAdjacentHTML('beforeend','<span class="tag good">Face approved</span>');
-    if(waiting){ const a=document.createElement('button'); a.className='ok'; a.textContent='Approve face'; a.onclick=()=>review(t,'ok'); d.appendChild(a) }
-    const r=document.createElement('button'); r.className='no'; r.textContent='Remove face'; r.title='Shows a cartoon face instead'; r.onclick=()=>review(t,'noface'); d.appendChild(r);
-  } else if(t.hasFace) d.insertAdjacentHTML('beforeend','<span class="tag">Cartoon face</span>');
+  if(t.hasFace) d.insertAdjacentHTML('beforeend', t.review==='ok'&&t.shareFace ? '<span class="tag good">Photo shared</span>' : '<span class="tag">Private photo</span>');
   const h=document.createElement('button'); h.textContent=t.review==='hidden'?'Show tree':'Hide tree'; h.className=t.review==='hidden'?'ok':'no';
-  h.onclick=()=>review(t, t.review==='hidden' ? (t.hasFace?'':'ok') : 'hidden'); d.appendChild(h);
+  h.onclick=()=>review(t, t.review==='hidden' ? '' : 'hidden'); d.appendChild(h);
   f.appendChild(d);
 };
 async function loadGallery(){
   const r=await apiGet({action:'gallery', key:KEY}); const g=$('gallery'); g.innerHTML='';
-  const trees=(r.trees||[]).map(t=>{ t._face=t.face; if(t.review!=='ok') t.face=''; return t });
-  const waiting=trees.filter(t=>t.hasFace&&t.review!=='ok'&&t.review!=='noface').length;
-  trees.filter(t=>!onlyWaiting||(t.hasFace&&t.review!=='ok'&&t.review!=='noface')).forEach(t=>g.appendChild(galleryFigure(t,false)));
-  $('lotCount').innerHTML='';
-  const info=document.createElement('span'); info.textContent=trees.length+' trees · '+waiting+' face'+(waiting===1?'':'s')+' waiting for you ';
-  const tg=document.createElement('button'); tg.className='btn sm'; tg.textContent=onlyWaiting?'Show all':'Only waiting'; tg.onclick=()=>{ onlyWaiting=!onlyWaiting; loadGallery() };
-  $('lotCount').appendChild(info); $('lotCount').appendChild(tg);
+  const trees=r.trees||[];
+  trees.forEach(t=>g.appendChild(galleryFigure(t,false)));
+  const priv=trees.filter(t=>t.hasFace).length;
+  $('lotCount').textContent=trees.length+' trees · '+priv+' with a private photo (see Faces page)';
 }
 
 // ---------- refresh ----------

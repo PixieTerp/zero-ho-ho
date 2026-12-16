@@ -201,7 +201,7 @@ input[type=text]:focus{border-color:var(--blue)}
 <div class="cam-wrap hidden" id="camWrap" role="dialog" aria-label="Add your face">
   <div class="cam-box">
     <h3>Put your face on the tree</h3>
-    <p class="cam-note">Your face ornament goes into the class tree lot with your tree.</p>
+    <p class="cam-note">Optional. Only Ms. K sees your photo unless you choose to share it on the last step.</p>
     <div class="cam-view"><video id="camVideo" playsinline muted></video><img id="camShot" class="hidden" alt="Your face"></div>
     <div class="err" id="camErr"></div>
     <div class="cam-row">
@@ -220,6 +220,9 @@ input[type=text]:focus{border-color:var(--blue)}
 .three{display:grid;gap:8px}
 .three input{font-size:15px;padding:10px 12px}
 .yr{color:var(--orange)}
+.share{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px;border-radius:12px;background:#F3F6FB;font-size:15px;font-weight:600;cursor:pointer}
+.share input{width:22px;height:22px;flex:none;margin-top:1px}
+.share small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px}
 </style>
 <section id="scrStep3" class="hidden">
   <div class="work big">
@@ -237,6 +240,7 @@ input[type=text]:focus{border-color:var(--blue)}
       <label class="f">Sign your tree</label>
       <canvas id="sig" class="sigpad" width="480" height="160" aria-label="Signature pad"></canvas>
       <div class="sigrow"><span>Use your mouse or finger.</span><button id="sigClear">Clear</button></div>
+      <label class="share hidden" id="shareRow"><input type="checkbox" id="inShare"> <span>Show my face to classmates in the tree lot. <small>Off = only Ms. K can see your photo. If you turn it on, she still checks it first.</small></span></label>
       <button class="btn wide" id="btnSubmit">Submit my tree</button>
       <div class="err" id="errSign"></div>
       <button class="btn ghost wide" id="btnBack2" style="margin-top:8px">Back to decorating</button>
@@ -253,7 +257,7 @@ input[type=text]:focus{border-color:var(--blue)}
 .gallery figure.me{outline:4px solid var(--yellow)}
 </style>
 <section id="scrDone" class="hidden">
-  <div class="hero"><h1>Your tree is in the lot</h1><p>Click any tree to read its card. Yours has the yellow frame. Photo faces show up after Ms. K approves them.</p></div>
+  <div class="hero"><h1>Your tree is in the lot</h1><p>Click any tree to read its card. Yours has the yellow frame. Webcam photos stay private: classmates see a cartoon face unless you chose to share and Ms. K approved it.</p></div>
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <button class="btn ghost" id="btnEdit">Edit my tree</button>
     <button class="btn ghost" id="btnRefresh">Refresh the lot</button>
@@ -296,12 +300,13 @@ input[type=text]:focus{border-color:var(--blue)}
   <div class="err" id="errBonus"></div>
 </div>
 
-<script src="shared.js?v=1797378616"></script>
+<script src="shared.js?v=1797379271"></script>
 <script>
 {
 const WORK_CODE = 'R0FSTEFORA==';
 const $ = id => document.getElementById(id);
 let S = load();
+if(S.date && S.date!==laNow().date){ S={}; save() } // a new day wipes yesterday's saved progress, photo included
 function load(){ try{ return JSON.parse(localStorage.getItem('zhh-student'))||{} }catch(e){ return {} } }
 function save(){ try{ localStorage.setItem('zhh-student', JSON.stringify(S)) }catch(e){} }
 if(!LIVE) $('previewBar').classList.remove('hidden');
@@ -586,6 +591,8 @@ pad.addEventListener('pointermove',e=>{ if(!drawing) return; const [x,y]=padPt(e
 function sigToTree(){ const c=document.createElement('canvas'); c.width=240; c.height=80; c.getContext('2d').drawImage(pad,0,0,240,80); S.sig=c.toDataURL('image/png'); save(); drawStep3() }
 $('sigClear').onclick=()=>{ pg.clearRect(0,0,pad.width,pad.height); inked=false; S.sig=''; save(); drawStep3() };
 function step3Init(){
+  const usesMe=(S.orn||[]).some(o=>o.i==='me');
+  $('shareRow').classList.toggle('hidden',!usesMe); $('inShare').checked=!!S.shareFace;
   $('inDedic').value=S.dedic||'';
   ['wins','plans'].forEach(id=>$(id).querySelectorAll('input').forEach((inp,i)=>inp.value=(S[id]||[])[i]||''));
   pg.clearRect(0,0,pad.width,pad.height);
@@ -593,6 +600,7 @@ function step3Init(){
   drawStep3();
 }
 function drawStep3(){ drawScene($('svg3'), treeOpts({sig:S.sig})) }
+$('inShare').onchange=()=>{ S.shareFace=$('inShare').checked; save() };
 $('btnBack2').onclick=()=>{ S.step=2; save(); route() };
 $('btnSubmit').onclick=async ()=>{
   const wins=(S.wins||[]).map(s=>(s||'').trim()), plans=(S.plans||[]).map(s=>(s||'').trim()), dedic=(S.dedic||'').trim();
@@ -602,8 +610,10 @@ $('btnSubmit').onclick=async ()=>{
   if(!S.sig){ $('errSign').textContent='Sign your tree in the box.'; return }
   $('btnSubmit').disabled=true;
   try{
-    const r=await apiPost({action:'tree', full:S.full, cls:S.cls, sem:S.sem, color:S.treeColor, orn:S.orn, frame:S.frame, lights:!!S.lights, night:!!S.night, face:S.face||'', sig:S.sig, wins, plans, dedic, minutes:minutes()});
+    const usesMe=(S.orn||[]).some(o=>o.i==='me');
+    const r=await apiPost({action:'tree', full:S.full, cls:S.cls, sem:S.sem, color:S.treeColor, orn:S.orn, frame:S.frame, lights:!!S.lights, night:!!S.night, face:usesMe?(S.face||''):'', shareFace:usesMe&&!!S.shareFace, sig:S.sig, wins, plans, dedic, minutes:minutes()});
     if(r && r.ok===false) throw new Error(r.error);
+    S.face=''; // the photo is erased from this computer once it is sent
     S.submitted=true; S.step=4; save(); route();
   }catch(e){ $('errSign').textContent='Could not send. Check your internet and try again.' }
   $('btnSubmit').disabled=false;
