@@ -274,7 +274,7 @@ async function apiPost(body) {
 // Preview mode: a fake backend kept in this browser, same answers as the real Apps Script.
 const mock = (() => {
   let mem = null;
-  const KEY = 'zhh-preview-db3';
+  const KEY = 'zhh-preview-db4';
   function load() {
     let fresh = null;
     try { fresh = JSON.parse(localStorage.getItem(KEY)); } catch (e) { fresh = null; }
@@ -295,7 +295,7 @@ const mock = (() => {
       db.students.push({ ts: now - 6e5, date: t, full: n, first: firstName(n), cls: 'Math Core', sem: 'S1', session: s });
       db.step1.push({ ts: now - 5e5, date: t, full: n, correct: i === 2 ? 4 : 6, outOf: 6, tries: 1 + i, minutes: 9 });
       db.trees.push({ ts: now - 4e5 + i, full: n, first: firstName(n), color: c, orn: o.map(a => ({ x: a[0], y: a[1], c: a[2], i: a[3] })),
-        frame: ['tp', 'snow', 'gold'][i], lights: i !== 1, night: i === 1, face: '', sig: '', review: '', shareText: i !== 2,
+        frame: ['tp', 'snow', 'gold'][i], lights: i !== 1, night: i === 1, face: '', sig: '', review: '', shareText: i === 0, s3: i === 0 ? 'yes' : undefined,
         wins: ['Came back to school', 'Passed English', 'Got my first job'], plans: ['Finish math', 'Get my license', 'Graduate'], dedic: ['My mom', 'My little brother', 'Ms. K'][i] });
     });
     db.bonus.push({ ts: now, date: t, full: 'Maria Lopez', q: 'height', answer: '12 units', result: '' });
@@ -322,6 +322,7 @@ const mock = (() => {
       const db = load();
       if (p.action === 'state') return { bonus: db.control.bonus, at: db.control.at, left: db.control.bonus === 'closed' ? 0 : Math.round((BONUS_SECONDS * 1000 - (Date.now() - (db.control.at || 0))) / 100) / 10 };
       if (p.action === 'gallery') { const teacher = !!p.key; return { trees: db.trees.map((r, i) => ({ r, i })).filter(({ r }) => teacher || r.review !== 'hidden').sort((a, b) => b.r.ts - a.r.ts).map(({ r, i }) => Object.assign({ first: r.first, color: r.color, orn: r.orn, frame: r.frame, lights: r.lights, night: r.night, face: r.review === 'ok' && r.shareFace ? r.face : '', sig: r.sig, wins: r.shareText ? r.wins || [] : [], plans: r.shareText ? r.plans || [] : [], private3: !r.shareText, dedic: r.dedic || '' }, teacher ? { row: i, review: r.review || '', hasFace: !!r.face, shareFace: !!r.shareFace } : {})) }; }
+      if (p.action === 'cards') return { cards: db.trees.map((r, i) => ({ row: i, full: r.full, cls: '', ts: r.ts, dedic: r.dedic || '', wins: r.wins || [], plans: r.plans || [], choice: r.s3 || 'unset', shown: !!r.shareText })) };
       if (p.action === 'faces') return { faces: db.trees.map((r, i) => ({ r, i })).filter(({ r }) => r.face).map(({ r, i }) => ({ row: i, full: r.full, cls: '', sem: '', ts: r.ts, face: r.face, shareFace: !!r.shareFace, review: r.review || '' })) };
       if (p.action === 'roster') return { students: students(), bonus: db.control.bonus, at: db.control.at, left: db.control.bonus === 'closed' ? 0 : Math.round((BONUS_SECONDS * 1000 - (Date.now() - (db.control.at || 0))) / 100) / 10 };
       if (p.action === 'answers') return {
@@ -361,11 +362,12 @@ const mock = (() => {
         const usesMe = (b.orn || []).some(o => o.i === 'me');
         let face = b.face || ''; if (!face && usesMe && old) face = old.face || ''; if (!usesMe) face = '';
         const review = old ? (old.review === 'hidden' ? 'hidden' : (old.face === face ? old.review || '' : '')) : '';
-        const row = { ts: now, full: b.full, first: firstName(b.full), color: b.color, orn: b.orn, frame: b.frame, lights: b.lights, night: b.night, shareFace: !!b.shareFace, shareText: !!b.shareText, face, sig: b.sig || '', wins: b.wins, plans: b.plans, dedic: b.dedic, review };
+        const row = { ts: now, full: b.full, first: firstName(b.full), color: b.color, orn: b.orn, frame: b.frame, lights: b.lights, night: b.night, shareFace: !!b.shareFace, shareText: !!b.shareText, s3: b.shareText ? 'yes' : 'no', face, sig: b.sig || '', wins: b.wins, plans: b.plans, dedic: b.dedic, review };
         if (i >= 0) db.trees[i] = row; else db.trees.push(row);
       }
       if (b.action === 'setBonus') { db.control.bonus = b.q; db.control.at = Date.now(); }
       if (b.action === 'markBonus' && db.bonus[b.row]) db.bonus[b.row].result = b.result;
+      if (b.action === 'share3' && db.trees[b.row]) { if (db.trees[b.row].s3 === 'no') { save(); return { ok: false, error: 'student chose private' }; } db.trees[b.row].shareText = !!b.show; }
       if (b.action === 'review' && db.trees[b.row]) { db.trees[b.row].review = b.status; if (b.status === 'noface') db.trees[b.row].face = ''; }
       if (b.action === 'check') db.checks.push({ ts: now, date: t, full: b.full, question: b.question, result: b.result });
       save();

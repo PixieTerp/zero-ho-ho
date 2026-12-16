@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>(0, Ho-Ho) private faces</title>
+<title>(0, Ho-Ho) private page</title>
 <meta name="claude:search" content="Private teacher page for the coordinate-plane tree lesson: after typing the teacher key, the teacher sees the webcam photos students put on their trees, whether each student chose to share, and can approve a shared photo for the class gallery or delete it.">
 <link rel="icon" href="logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -34,14 +34,22 @@ button{font:inherit;cursor:pointer}
 .btn.no.sure{background:var(--red);color:#fff}
 input{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;width:100%}
 .hidden{display:none!important}
+.c3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr) minmax(0,1.4fr) 190px;gap:14px;align-items:start;border-top:1.5px solid var(--line);padding:14px 0}
+.c3:first-child{border-top:0}
+@media(max-width:860px){.c3{grid-template-columns:minmax(0,1fr)}}
+.c3 .nm{font-family:'Space Grotesk';font-weight:700;font-size:17px}
+.c3 ol{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.c3 .h{font-size:12px;font-weight:700}
+.c3 .side{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.tag.u{background:#FFF1C2;color:#7A5600}.tag.p{background:#FCEFF1;color:var(--red)}
 .muted{color:var(--muted);font-size:14px}
 .preview{background:#F5B700;color:var(--ink);text-align:center;font-size:13px;font-weight:600;padding:6px}
 </style>
 </head>
 <body>
 <div class="preview hidden" id="previewBar">Preview mode: fake data in this browser only.</div>
-<div class="top"><img src="logo.png" alt="Thrivepoint logo"><h1>Student photos (private)</h1></div>
-<div class="warn">Only for you. Don't share this screen in class. Photos here are never shown to students unless the student chose to share and you approve.</div>
+<div class="top"><img src="logo.png" alt="Thrivepoint logo"><h1>Private page: photos and 3 + 3</h1></div>
+<div class="warn">Only for you. Don't share this screen in class. Photos and 3 + 3 lists here are never shown to students unless the student chose to share (or, for trees made before the choice existed, you turn them on).</div>
 
 <div id="keyBox" class="card hidden" style="max-width:420px;margin:20px auto">
   <h2>Teacher key</h2>
@@ -53,12 +61,18 @@ input{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line)
 
 <main id="app" class="hidden">
   <section class="card">
+    <h2 style="margin-bottom:6px">Student photos</h2>
     <p class="muted" id="count"></p>
     <div class="grid" id="grid"></div>
   </section>
+  <section class="card" style="margin-top:18px">
+    <h2 style="margin-bottom:6px">3 + 3 cards</h2>
+    <p class="muted">Turn a card's 3 wins and 3 plans on or off in the tree lot. You can't turn on a card the student chose to keep private.</p>
+    <div id="cards"></div>
+  </section>
 </main>
 
-<script src="shared.js?v=1797447266"></script>
+<script src="shared.js?v=1797448214"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -68,11 +82,31 @@ function askKey(msg){ $('keyBox').classList.remove('hidden'); $('app').classList
 $('btnKey').onclick=()=>{ const v=$('inKey').value.trim(); if(!v){ $('keyErr').textContent='Type the key first.'; return } KEY=v; try{ localStorage.setItem('zhh-teacher-key',v) }catch(e){} load() };
 $('inKey').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnKey').click() });
 async function act(row,status){ await apiPost({action:'review', key:KEY, row, status}); load() }
+async function share3(row,show){ await apiPost({action:'share3', key:KEY, row, show}); load() }
+function renderCards(list){
+  const box=$('cards'); box.innerHTML='';
+  if(!list.length){ box.innerHTML='<p class="muted">No trees yet.</p>'; return }
+  list.forEach(c=>{
+    const row=document.createElement('div'); row.className='c3';
+    const a=document.createElement('div');
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=c.full; a.appendChild(nm);
+    const mt=document.createElement('div'); mt.className='muted'; mt.textContent=[c.cls, c.dedic?'for '+c.dedic:''].filter(Boolean).join(' · '); a.appendChild(mt);
+    const col=(title,items,color)=>{ const d=document.createElement('div'); const h=document.createElement('div'); h.className='h'; h.style.color=color; h.textContent=title; d.appendChild(h);
+      const ol=document.createElement('ol'); (items||[]).forEach(x=>{ const li=document.createElement('li'); li.textContent=x; ol.appendChild(li) }); if(!(items||[]).length){ const p=document.createElement('div'); p.className='muted'; p.textContent='(empty)'; d.appendChild(p) } d.appendChild(ol); return d };
+    const side=document.createElement('div'); side.className='side';
+    side.insertAdjacentHTML('beforeend', c.choice==='yes'?'<span class="tag y">Student: share</span>':c.choice==='no'?'<span class="tag p">Student: private</span>':'<span class="tag u">Made before the choice</span>');
+    side.insertAdjacentHTML('beforeend', c.shown?'<span class="tag ok">Showing in tree lot</span>':'<span class="tag n">Hidden in tree lot</span>');
+    if(c.choice!=='no'){ const b=document.createElement('button'); b.className='btn '+(c.shown?'no':'ok'); b.textContent=c.shown?'Hide 3 + 3':'Show 3 + 3'; b.onclick=()=>share3(c.row,!c.shown); side.appendChild(b) }
+    row.appendChild(a); row.appendChild(col('Did in 2026',c.wins,'#E0601A')); row.appendChild(col("Will do in 2027",c.plans,'#1F6FE5')); row.appendChild(side);
+    box.appendChild(row);
+  });
+}
 async function load(){
   if(!KEY){ askKey(); return }
   let r; try{ r=await apiGet({action:'faces', key:KEY}) }catch(e){ askKey('Could not reach the class sheet.'); return }
   if(r.error){ try{ localStorage.removeItem('zhh-teacher-key') }catch(e){} KEY=''; askKey('Wrong key. Try again.'); return }
   $('keyBox').classList.add('hidden'); $('app').classList.remove('hidden');
+  apiGet({action:'cards', key:KEY}).then(c=>renderCards(c.cards||[])).catch(()=>{});
   const list=r.faces||[], g=$('grid'); g.innerHTML='';
   $('count').textContent = list.length ? list.length+' student photo'+(list.length===1?'':'s')+'. Delete removes the photo from your Sheet for good; the tree keeps a cartoon face.' : 'No student photos yet.';
   list.forEach(f=>{

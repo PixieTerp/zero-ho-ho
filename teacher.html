@@ -93,7 +93,7 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
   <div class="right">
     <button class="pill" id="sessPill" title="Click to switch session"></button>
     <span class="pill" id="datePill"></span>
-    <a class="pill" href="faces.html" target="_blank" style="text-decoration:none">Faces (private)</a>
+    <a class="pill" href="faces.html" target="_blank" style="text-decoration:none">Private page</a>
   </div>
 </div>
 
@@ -151,7 +151,7 @@ input[type=text],input[type=password]{font:inherit;font-size:16px;padding:10px 1
   </section>
 </main>
 
-<script src="shared.js?v=1797447266"></script>
+<script src="shared.js?v=1797448214"></script>
 <script>
 const $ = id => document.getElementById(id);
 let KEY = ''; try{ KEY = localStorage.getItem('zhh-teacher-key')||'' }catch(e){}
@@ -299,7 +299,7 @@ async function loadGallery(){
   const trees=r.trees||[];
   trees.forEach(t=>g.appendChild(galleryFigure(t,false)));
   const priv=trees.filter(t=>t.hasFace).length;
-  $('lotCount').textContent=trees.length+' trees · '+priv+' with a private photo (see Faces page)';
+  $('lotCount').textContent=trees.length+' trees · '+priv+' with a private photo (see Private page)';
 }
 
 // ---------- refresh ----------
