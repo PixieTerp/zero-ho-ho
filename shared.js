@@ -28,6 +28,7 @@ const ZH = {
     { id: 'veronica', name: 'Veronica', src: 'faces/veronica.png' },
     { id: 'young', name: 'Ms. Young', src: 'faces/young.png' },
     { id: 'dey', name: 'Ms. Dey', src: 'faces/dey.png' },
+    { id: 'mrt', name: 'Mr. T', src: 'faces/mrt.png' },
     { id: 'pup', name: 'Our pup', src: 'faces/pup.png' }
   ],
   frames: [
