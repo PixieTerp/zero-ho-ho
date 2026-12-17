@@ -16,7 +16,8 @@ const ZH = {
   ],
   icons: ['dot', 'star', 'heart', 'gift', 'bell', 'cane', 'flake', 'cap'],
   faces: [
-    { id: 'msk', name: 'Ms. K', src: 'faces/msk-ski.png' },
+    { id: 'msk2', name: 'Ms. K', src: 'faces/msk-grinch.png' },
+    { id: 'msk', name: 'Ms. K (ski)', src: 'faces/msk-ski.png', hidden: true },   // kept so older trees still show it
     { id: 'prin1', name: 'Principal', src: 'faces/prin1.png' },
     { id: 'lizet', name: 'Lizet', src: 'faces/lizet.png' },
     { id: 'watson', name: 'Coach Watson', src: 'faces/watson.png' },

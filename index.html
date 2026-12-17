@@ -310,7 +310,7 @@ input[type=text]:focus{border-color:var(--blue)}
   <div class="err" id="errBonus"></div>
 </div>
 
-<script src="shared.js?v=1797515779"></script>
+<script src="shared.js?v=1797521119"></script>
 <script>
 {
 const WORK_CODE = 'R0FSTEFORA==';
@@ -431,7 +431,7 @@ function iconButton(k, label, parent){
 }
 function step2Tools(){
   const is=$('icSw'); is.innerHTML=''; ZH.icons.forEach(k=>iconButton(k, k==='cap'?'Graduation cap':k, is));
-  const fs=$('faceSw'); fs.innerHTML=''; ZH.faces.forEach(f=>iconButton(f.id, f.name, fs));
+  const fs=$('faceSw'); fs.innerHTML=''; ZH.faces.filter(f=>!f.hidden).forEach(f=>iconButton(f.id, f.name, fs));
   const ms=$('meSw'); ms.innerHTML='';
   if(S.face) iconButton('me','My face',ms);
   const cam=document.createElement('button'); cam.className='cam'; cam.textContent=S.face?'Retake my face':'+ Add my face'; cam.onclick=openCam; ms.appendChild(cam);
