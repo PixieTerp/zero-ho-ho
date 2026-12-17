@@ -37,6 +37,7 @@ const ZH = {
   ]
 };
 const NS = 'http://www.w3.org/2000/svg';
+const ZH_BASE = (typeof window !== 'undefined' && window.ZH_BASE) || ''; // lets other pages (like pixiemath.com/trees/) reuse the drawing
 const px = x => ZH.O + x * ZH.U;
 const py = y => ZH.O - y * ZH.U;
 let _uid = 0;
@@ -56,7 +57,7 @@ function ornShape(kind, color, k, face) {
   const edge = color.toUpperCase() === '#FFFFFF' ? '#8A8A8A' : '#FFFFFF';
   const s = n => (n * k).toFixed(1);
   if (isFace(kind)) {
-    const src = kind === 'me' ? face : ZH.faces.find(f => f.id === kind).src;
+    const src = kind === 'me' ? face : ZH_BASE + ZH.faces.find(f => f.id === kind).src;
     const id = 'fc' + (++_uid), R = 17 * k;
     const cp = svgEl('clipPath', { id }); cp.appendChild(svgEl('circle', { r: R })); g.appendChild(cp);
     g.appendChild(svgEl('circle', { r: R + 2.5 * k, fill: color }));
@@ -203,7 +204,7 @@ function drawScene(svg, opts) {
   svg.appendChild(svgEl('polygon', { points: ZH.tree.map(p => px(p[0]) + ',' + py(p[1])).join(' '), fill: tc, 'fill-opacity': night ? 0.85 : 0.45, stroke: tc, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
   if (opts.lights) drawLights(svg);
   const L = 42;
-  svg.appendChild(svgEl('image', { href: 'logo.png', x: px(0) - L / 2, y: py(6) - L + 4, width: L, height: L }));
+  svg.appendChild(svgEl('image', { href: ZH_BASE + 'logo.png', x: px(0) - L / 2, y: py(6) - L + 4, width: L, height: L }));
   const k = (U / 32) * (opts.faint ? 1.25 : 1);
   (opts.ornaments || []).forEach(o => {
     const g = svgEl('g', { transform: `translate(${px(o.x)},${py(o.y)})`, 'data-x': o.x, 'data-y': o.y });
