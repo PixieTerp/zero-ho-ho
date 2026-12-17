@@ -154,6 +154,8 @@ input[type=text]:focus{border-color:var(--blue)}
 .coin{display:flex;align-items:center;gap:4px;margin-left:auto;font-family:'Space Grotesk';font-size:20px;font-weight:700}
 .coin input{width:52px;font:inherit;font-size:18px;text-align:center;padding:6px 4px;border:2px solid var(--line);border-radius:10px}
 .coin input:focus{border-color:var(--blue);outline:none}
+.coin .pm{width:30px;min-height:38px;padding:0;border-radius:8px;border:1.5px solid var(--line);background:#F3F6FB;font-size:16px;font-weight:700;color:var(--ink)}
+.coin .pm:disabled{opacity:.4}
 .pts{font-size:12px;font-weight:700;color:var(--green)}
 </style>
 <section id="scrStep2" class="hidden">
@@ -308,7 +310,7 @@ input[type=text]:focus{border-color:var(--blue)}
   <div class="err" id="errBonus"></div>
 </div>
 
-<script src="shared.js?v=1797448214"></script>
+<script src="shared.js?v=1797515779"></script>
 <script>
 {
 const WORK_CODE = 'R0FSTEFORA==';
@@ -463,7 +465,7 @@ function renderCaps(){
   $('capRule').classList.toggle('hidden',ph!=='place');
   $('capSub').textContent = ph==='place'
     ? 'Click 5 spots on the tree for your graduation caps. You choose where. Click a cap again to pick it back up.'
-    : 'Type the (x, y) point of each cap. This is your grade for Ms. K: 2 points per cap, 10 total. If something is off you get one warning, then a last chance.';
+    : 'Type the (x, y) point of each cap. Tap ± for a negative number. This is your grade for Ms. K: 2 points per cap, 10 total. If something is off you get one warning, then a last chance.';
   $('btnCaps').textContent = ph==='place' ? 'Done placing' : S.capFinal ? 'Start decorating' : (S.capTries===1 ? 'Submit final answers' : 'Check my points');
   const ul=$('capList'); ul.innerHTML='';
   CAP_COLORS.forEach((c,n)=>{
@@ -479,9 +481,10 @@ function renderCaps(){
     if(ph==='type'){
       const a=(S.capAns||[])[n]||['',''];
       const box=document.createElement('span'); box.className='coin';
-      box.innerHTML='(<input inputmode="numeric" aria-label="x of '+CAP_NAMES[n]+' cap">,<input inputmode="numeric" aria-label="y of '+CAP_NAMES[n]+' cap">)';
-      const [ix,iy]=box.querySelectorAll('input'); ix.value=a[0]; iy.value=a[1];
-      [ix,iy].forEach((inp,k)=>{ inp.disabled = st==='ok' || S.capFinal;
+      box.innerHTML='(<button type="button" class="pm" aria-label="Make x of '+CAP_NAMES[n]+' cap negative or positive">±</button><input inputmode="text" autocomplete="off" aria-label="x of '+CAP_NAMES[n]+' cap">,<button type="button" class="pm" aria-label="Make y of '+CAP_NAMES[n]+' cap negative or positive">±</button><input inputmode="text" autocomplete="off" aria-label="y of '+CAP_NAMES[n]+' cap">)';
+      const [ix,iy]=box.querySelectorAll('input'), pms=box.querySelectorAll('.pm'); ix.value=a[0]; iy.value=a[1];
+      [ix,iy].forEach((inp,k)=>{ inp.disabled = st==='ok' || S.capFinal; pms[k].disabled=inp.disabled;
+        pms[k].onclick=()=>{ let v=String(inp.value).trim().replace(/[\u2212\u2013\u2014]/g,'-'); inp.value=v.startsWith('-')?v.slice(1):'-'+v; inp.dispatchEvent(new Event('input')) };
         inp.addEventListener('input',()=>{ S.capAns=S.capAns||[]; S.capAns[n]=S.capAns[n]||['','']; S.capAns[n][k]=inp.value.trim(); save(); $('errCaps').textContent='' });
         inp.addEventListener('focus',()=>{ capFocus=n; drawStep2() }); });
       li.appendChild(box);
@@ -516,7 +519,8 @@ $('btnCaps').onclick=async ()=>{
   if(S.capFinal){ finishCaps(); return }
   const ans=CAP_COLORS.map((c,n)=>(S.capAns||[])[n]||['','']);
   if(ans.some(a=>a[0]===''||a[1]==='')){ $('errCaps').textContent='Fill in x and y for all 5 caps.'; return }
-  if(ans.some(a=>!/^[-−]?\d+$/.test(a[0])||!/^[-−]?\d+$/.test(a[1]))){ $('errCaps').textContent='Use whole numbers like 3 or -2.'; return }
+  ans.forEach(a=>{ for(const j of [0,1]) a[j]=String(a[j]).replace(/[\u2212\u2013\u2014]/g,'-').replace(/\s/g,'') });
+  if(ans.some(a=>!/^-?\d+$/.test(a[0])||!/^-?\d+$/.test(a[1]))){ $('errCaps').textContent='Use whole numbers like 3 or -2.'; return }
   const num=v=>Number(String(v).replace('−','-'));
   S.capStatus=S.caps.map((p,n)=>num(ans[n][0])===p.x&&num(ans[n][1])===p.y?'ok':'bad');
   S.capTries=(S.capTries||0)+1;
