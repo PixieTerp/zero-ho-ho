@@ -139,6 +139,10 @@ input[type=text]:focus{border-color:var(--blue)}
 .icrow button{width:46px;height:46px;border-radius:12px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;padding:0}
 .icrow button.on{border-color:var(--ink);background:#F3F6FB}
 .icrow button svg{width:34px;height:34px}
+.icrow button{position:relative}
+.icrow button[data-name]:hover::after,.icrow button[data-name]:focus-visible::after{content:attr(data-name);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#16233B;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;padding:5px 10px;border-radius:8px;pointer-events:none;z-index:4}
+.icrow button[data-name]:hover::before,.icrow button[data-name]:focus-visible::before{content:'';position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#16233B;pointer-events:none;z-index:4}
+.tipbub{position:fixed;background:#16233B;color:#fff;font-size:14px;font-weight:700;padding:6px 11px;border-radius:9px;pointer-events:none;z-index:15;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px))}
 .icrow button.cam{width:auto;padding:0 12px;font-size:13px;font-weight:700;color:var(--blue);border-style:dashed;border-color:var(--blue)}
 .modes{display:flex;gap:6px;flex-wrap:wrap}
 .modes button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:14px;padding:6px 8px}
@@ -193,8 +197,8 @@ input[type=text]:focus{border-color:var(--blue)}
 
 <style>
 .cam-wrap{position:fixed;inset:0;background:rgba(8,14,30,.82);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
-.cam-box{background:#fff;border-radius:18px;padding:18px;width:min(420px,100%);text-align:center}
-.cam-view{position:relative;width:260px;height:260px;margin:12px auto;border-radius:50%;overflow:hidden;background:#13234A;border:5px solid var(--orange)}
+.cam-box{background:#fff;border-radius:18px;padding:20px;width:min(620px,100%);max-height:100%;overflow:auto;text-align:center}
+.cam-view{position:relative;width:min(460px,78vw,62vh);aspect-ratio:1;height:auto;margin:14px auto;border-radius:50%;overflow:hidden;background:#13234A;border:5px solid var(--orange)}
 .cam-view video,.cam-view img{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .cam-view img{transform:none}
 .cam-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -310,7 +314,7 @@ input[type=text]:focus{border-color:var(--blue)}
   <div class="err" id="errBonus"></div>
 </div>
 
-<script src="shared.js?v=1797521119"></script>
+<script src="shared.js?v=1797521354"></script>
 <script>
 {
 const WORK_CODE = 'R0FSTEFORA==';
@@ -423,7 +427,8 @@ $('btnToStep2').onclick=()=>{ S.step=2; S.capsPhase=S.capsPhase||'place'; if(!S.
 // ---------- step 2 ----------
 let tool={c:ZH.ornColors[0].hex, i:'star', mode:'place'};
 function iconButton(k, label, parent){
-  const b=document.createElement('button'); b.setAttribute('aria-label',label); b.title=label;
+  const b=document.createElement('button'); b.setAttribute('aria-label',label);
+  if(isFace(k)) b.dataset.name=label; else b.title=label;
   if(tool.i===k && tool.mode==='place') b.classList.add('on');
   const s=document.createElementNS(NS,'svg'); s.setAttribute('viewBox','-21 -21 42 42');
   s.appendChild(ornShape(k, tool.c, 1, S.face)); b.appendChild(s);
@@ -557,6 +562,18 @@ $('svg2').addEventListener('pointerdown',e=>{
   else { if(S.orn.length>=40){ $('errSubmit').textContent='40 is the max. Swap or erase one.'; return } S.orn.push({x:p.x,y:p.y,c:tool.c,i:tool.i}) }
   save(); drawStep2();
 });
+const tip=document.createElement('div'); tip.className='tipbub hidden'; document.body.appendChild(tip);
+function faceName(k){ if(k==='me') return firstName(S.full); const f=ZH.faces.find(f=>f.id===k||(k==='prin2'&&f.id==='prin1')); return f?f.name:'' }
+['svg1','svg2','svg3'].forEach(id=>{
+  $(id).addEventListener('pointermove',e=>{
+    if(drag){ tip.classList.add('hidden'); return }
+    const p=svgPoint($(id),e), o=p&&(S.orn||[]).find(o=>o.x===p.x&&o.y===p.y);
+    const nm=o&&isFace(o.i)?faceName(o.i):'';
+    if(!nm){ tip.classList.add('hidden'); return }
+    tip.textContent=nm; tip.style.left=e.clientX+'px'; tip.style.top=e.clientY+'px'; tip.classList.remove('hidden');
+  });
+  $(id).addEventListener('pointerleave',()=>tip.classList.add('hidden'));
+});
 $('svg2').addEventListener('pointermove',e=>{
   if(!drag) return; const p=svgPoint($('svg2'),e); if(!p) return;
   const o=S.orn[drag.i]; if(o.x===p.x&&o.y===p.y) return;
@@ -579,10 +596,10 @@ async function openCam(){
 }
 function closeCam(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null } $('camWrap').classList.add('hidden') }
 function faceFrom(src, mirror){
-  const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+  const c=document.createElement('canvas'); c.width=c.height=192; const g=c.getContext('2d');
   const w=src.videoWidth||src.naturalWidth, h=src.videoHeight||src.naturalHeight, m=Math.min(w,h);
-  if(mirror){ g.translate(128,0); g.scale(-1,1) }
-  g.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,128,128);
+  if(mirror){ g.translate(192,0); g.scale(-1,1) }
+  g.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,192,192);
   return c.toDataURL('image/jpeg',0.8);
 }
 function setFace(url){ S.face=url; save(); closeCam(); tool.i='me'; setMode('place'); step2Tools(); drawStep2() }
